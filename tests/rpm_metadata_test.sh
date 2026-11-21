@@ -41,5 +41,13 @@ etc=$(printf '%s\n' "$files" | awk '$3 ~ "^/etc/asterisk/" {print $3}' | sort | 
 [ "$etc" = "/etc/asterisk/asterisk.conf /etc/asterisk/logger.conf /etc/asterisk/modules.conf" ] \
     && ok "/etc/asterisk holds only the startup configs" || bad "/etc/asterisk content: $etc"
 grep -q ' /var/run/' <<<"$files" && bad "ships /var/run (a symlink to /run)" || ok "no /var/run paths"
+# sounds/moh files are owned by asterisk: the main package (its %pre creates the user)
+# must be installed before them, i.e. Requires(pre), not a plain Requires
+for sub in sounds-core-en sounds-core-es moh; do
+    srpm=$(ls "$(dirname "$rpm")"/tlania-asterisk-$sub-*.noarch.rpm 2>/dev/null | head -1)
+    [ -n "$srpm" ] || { bad "no $sub RPM next to $rpm"; continue; }
+    rpm -qp --qf '[%{REQUIREFLAGS:deptype} %{REQUIRENAME}\n]' "$srpm" 2>/dev/null | grep -qx 'pre tlania-asterisk' \
+        && ok "$sub: Requires(pre) tlania-asterisk" || bad "$sub: tlania-asterisk is not Requires(pre)"
+done
 echo "rpm_metadata_test: pass=$pass fail=$fail"
 [ $fail = 0 ]

@@ -21,7 +21,7 @@
 
 Name:           tlania-asterisk
 Version:        24.0.0
-Release:        1%{?dist}
+Release:        2%{?dist}
 Summary:        Asterisk 24 LTS PBX for Tlania
 License:        GPL-2.0-only
 URL:            https://www.asterisk.org/
@@ -102,7 +102,7 @@ Header files and development libraries to build external Asterisk modules agains
 Summary:        Asterisk core sounds, English, GSM format
 License:        CC-BY-SA-3.0
 BuildArch:      noarch
-Requires:       %{name} = %{version}-%{release}
+Requires(pre):  %{name} = %{version}-%{release}
 Provides:       asterisk-sounds-core-en-gsm = %{core_sounds_version}
 
 %description sounds-core-en
@@ -113,7 +113,7 @@ set the reference server installs (menuselect default CORE-SOUNDS-EN-GSM).
 Summary:        Asterisk core sounds, Spanish, GSM format
 License:        CC-BY-SA-3.0
 BuildArch:      noarch
-Requires:       %{name} = %{version}-%{release}
+Requires(pre):  %{name} = %{version}-%{release}
 Provides:       asterisk-sounds-core-es-gsm = %{core_sounds_version}
 
 %description sounds-core-es
@@ -124,7 +124,7 @@ same GSM format as the English set.
 Summary:        Asterisk music on hold (opsound.org), WAV format
 License:        CC-BY-SA-3.0
 BuildArch:      noarch
-Requires:       %{name} = %{version}-%{release}
+Requires(pre):  %{name} = %{version}-%{release}
 Provides:       asterisk-moh-opsound-wav = %{moh_version}
 
 %description moh
@@ -289,6 +289,11 @@ fi
 %attr(-,asterisk,asterisk) %{astvarlibdir}/moh
 
 %changelog
+* Sat Nov 21 2026 Evert Daniel Romero Garrido <taniapbx@gmail.com> - 24.0.0-2
+- sounds-core-en, sounds-core-es and moh Require(pre) the main package, whose
+  %pre creates the asterisk user: in one transaction they were installed first
+  and their files ended up root-owned.
+
 * Sat Nov 21 2026 Evert <taniapbx@gmail.com> - 24.0.0-1
 - First Tlania package of Asterisk 24.0.0 with bundled pjproject 2.17, built like the
   reference server (T2.1); sounds en/es GSM and music on hold WAV as noarch subpackages
