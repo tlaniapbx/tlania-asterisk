@@ -53,6 +53,7 @@ las pruebas:
 - `tests/module_list_test.sh <rpm>`: los módulos del RPM son los que carga el servidor de
   referencia (`tests/expected-modules.txt`) más los listados con su motivo en
   `tests/expected-extra-modules.txt`;
+- `tests/rpm_metadata_test.sh <rpm>`: `Provides`/`Conflicts`, el usuario `asterisk` creado en `%pre`, dueños de los archivos y rutas que usan otros paquetes;
 - `tests/unit_test.sh`: la unidad de systemd, `sysusers.d`, `tmpfiles.d` y `logrotate`.
 
 La integración continua (`.github/workflows/build.yml`) hace lo mismo en cada push y además

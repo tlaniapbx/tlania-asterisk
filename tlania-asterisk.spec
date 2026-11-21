@@ -65,6 +65,7 @@ BuildRequires:  libxslt-devel
 BuildRequires:  systemd-rpm-macros
 
 Requires:       logrotate
+Requires(pre):  shadow-utils
 Requires(post): shadow-utils
 Recommends:     %{name}-sounds-core-en = %{version}-%{release}
 Recommends:     %{name}-moh = %{version}-%{release}
@@ -200,6 +201,12 @@ find %{buildroot} -name '*.a' -delete -o -name '*.la' -delete
 if getent group apache >/dev/null 2>&1 && getent passwd asterisk >/dev/null 2>&1; then \
     id -nG asterisk | tr ' ' '\\n' | grep -qx apache || usermod -a -G apache asterisk >/dev/null 2>&1 || : \
 fi
+
+%pre
+# create asterisk before the files are unpacked, so that their asterisk ownership applies
+# (the sysusers.d file alone is only processed by systemd's file trigger, after the unpack);
+# uid/gid 990 when free, otherwise the next free system id
+%sysusers_create_compat %{SOURCE11}
 
 %post
 %systemd_post asterisk.service
