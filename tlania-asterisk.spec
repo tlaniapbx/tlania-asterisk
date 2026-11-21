@@ -102,6 +102,7 @@ Header files and development libraries to build external Asterisk modules agains
 Summary:        Asterisk core sounds, English, GSM format
 License:        CC-BY-SA-3.0
 BuildArch:      noarch
+Requires:       %{name} = %{version}-%{release}
 Requires(pre):  %{name} = %{version}-%{release}
 Provides:       asterisk-sounds-core-en-gsm = %{core_sounds_version}
 
@@ -113,6 +114,7 @@ set the reference server installs (menuselect default CORE-SOUNDS-EN-GSM).
 Summary:        Asterisk core sounds, Spanish, GSM format
 License:        CC-BY-SA-3.0
 BuildArch:      noarch
+Requires:       %{name} = %{version}-%{release}
 Requires(pre):  %{name} = %{version}-%{release}
 Provides:       asterisk-sounds-core-es-gsm = %{core_sounds_version}
 
@@ -124,6 +126,7 @@ same GSM format as the English set.
 Summary:        Asterisk music on hold (opsound.org), WAV format
 License:        CC-BY-SA-3.0
 BuildArch:      noarch
+Requires:       %{name} = %{version}-%{release}
 Requires(pre):  %{name} = %{version}-%{release}
 Provides:       asterisk-moh-opsound-wav = %{moh_version}
 

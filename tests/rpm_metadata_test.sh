@@ -48,6 +48,8 @@ for sub in sounds-core-en sounds-core-es moh; do
     [ -n "$srpm" ] || { bad "no $sub RPM next to $rpm"; continue; }
     rpm -qp --qf '[%{REQUIREFLAGS:deptype} %{REQUIRENAME}\n]' "$srpm" 2>/dev/null | grep -qx 'pre tlania-asterisk' \
         && ok "$sub: Requires(pre) tlania-asterisk" || bad "$sub: tlania-asterisk is not Requires(pre)"
+    rpm -qp --qf '[%{REQUIREFLAGS:deptype} %{REQUIRENAME}\n]' "$srpm" 2>/dev/null | grep -qx 'manual tlania-asterisk' \
+        && ok "$sub: runtime Requires tlania-asterisk" || bad "$sub: runtime Requires tlania-asterisk missing"
 done
 echo "rpm_metadata_test: pass=$pass fail=$fail"
 [ $fail = 0 ]
