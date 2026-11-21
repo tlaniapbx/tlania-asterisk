@@ -1,0 +1,23 @@
+# Asterisk logs. Explicit names on purpose: issabelpbx.log is rotated by its own
+# file (issabelpbx.logrotate) and a "*.log" glob here would match it twice.
+# "su" is required because /var/log/asterisk is group writable (0775 asterisk).
+/var/log/asterisk/full
+/var/log/asterisk/messages
+/var/log/asterisk/messages.log
+/var/log/asterisk/security
+/var/log/asterisk/queue_log
+/var/log/asterisk/mmlog
+{
+    su asterisk asterisk
+    weekly
+    rotate 8
+    missingok
+    notifempty
+    compress
+    delaycompress
+    create 0640 asterisk asterisk
+    sharedscripts
+    postrotate
+        /usr/sbin/asterisk -rx 'logger reload' >/dev/null 2>&1 || :
+    endscript
+}

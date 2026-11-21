@@ -1,0 +1,3 @@
+ci-out/
+*.tar.gz
+*.tar.bz2

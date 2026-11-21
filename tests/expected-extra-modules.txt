@@ -1,0 +1,4 @@
+# Modules built by the reference recipe (install-el10/02-asterisk.md) that the VM does not
+# load (first RPM build 2026-11-21: 316 loaded + these 2 = 318 shipped). Every line needs a reason.
+res_phoneprov.so                  # noload in tlaniaPBX framework/amp_conf/astetc/modules.conf:91 (phones are provisioned by endpointconfig2)
+res_pjsip_phoneprov_provider.so   # noload in tlaniaPBX framework/amp_conf/astetc/modules.conf:92 (needs res_phoneprov)
