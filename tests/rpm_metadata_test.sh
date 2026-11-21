@@ -33,6 +33,10 @@ for p in /etc/asterisk /var/lib/asterisk /var/spool/asterisk /var/log/asterisk /
 done
 grep -q '^root:root -rw-r--r-- /etc/logrotate.d/asterisk$' <<<"$files" \
     && ok "logrotate file root 0644" || bad "logrotate file owner/mode"
+# %config without noreplace: over an old unowned copy (source install) rpm keeps it as
+# .rpmorig and installs the fixed file; with noreplace the old, failing one stayed in place
+flags=$(rpm -qp --qf '[%{FILEFLAGS:fflags} %{FILENAMES}\n]' "$rpm" 2>/dev/null | awk '$2=="/etc/logrotate.d/asterisk"{print $1}')
+[ "$flags" = c ] && ok "logrotate file is %config (replaced over an old copy)" || bad "logrotate file flags '$flags' (want c, not cn)"
 for p in /usr/sbin/asterisk /usr/lib/systemd/system/asterisk.service /usr/lib/sysusers.d/asterisk.conf \
          /usr/lib/tmpfiles.d/asterisk.conf; do
     grep -q " $p\$" <<<"$files" && ok "ships $p" || bad "missing $p"

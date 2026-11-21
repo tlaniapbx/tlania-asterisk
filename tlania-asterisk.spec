@@ -21,7 +21,7 @@
 
 Name:           tlania-asterisk
 Version:        24.0.0
-Release:        2%{?dist}
+Release:        3%{?dist}
 Summary:        Asterisk 24 LTS PBX for Tlania
 License:        GPL-2.0-only
 URL:            https://www.asterisk.org/
@@ -249,7 +249,7 @@ fi
 %{_unitdir}/asterisk.service
 %{_sysusersdir}/asterisk.conf
 %{_tmpfilesdir}/asterisk.conf
-%config(noreplace) %attr(0644,root,root) %{_sysconfdir}/logrotate.d/asterisk
+%config %attr(0644,root,root) %{_sysconfdir}/logrotate.d/asterisk
 %dir %attr(0775,asterisk,asterisk) %{astetcdir}
 %config(noreplace) %attr(0664,asterisk,asterisk) %{astetcdir}/asterisk.conf
 %config(noreplace) %attr(0664,asterisk,asterisk) %{astetcdir}/modules.conf
@@ -292,6 +292,10 @@ fi
 %attr(-,asterisk,asterisk) %{astvarlibdir}/moh
 
 %changelog
+* Sat Nov 21 2026 Evert Daniel Romero Garrido <taniapbx@gmail.com> - 24.0.0-3
+- /etc/logrotate.d/asterisk is %config, not noreplace: over the unowned copy of
+  a source install it was written as .rpmnew and logrotate kept failing.
+
 * Sat Nov 21 2026 Evert Daniel Romero Garrido <taniapbx@gmail.com> - 24.0.0-2
 - sounds-core-en, sounds-core-es and moh Require(pre) the main package, whose
   %pre creates the asterisk user: in one transaction they were installed first
