@@ -10,6 +10,7 @@
 #   .github/ci/deps   extra packages the tests need, one per line
 #   .github/ci/skip   tests that do not run here: "<path or dir/>  # reason" (they need
 #                     a live PBX, the lab VM or network access)
+#   .github/ci/siblings sibling repositories whose packages are built and installed first
 #   .github/ci/prebuild executable that prepares a separate source tree (quilt packages)
 #   .github/ci/noinstall binary packages built and tested but not installed by the install step
 #                     (their dependencies come from other repositories, e.g. a metapackage)
@@ -40,6 +41,25 @@ deps=$(nocomment .github/ci/deps | xargs)
 apt-get -y -qq build-dep ./ || die "apt-get build-dep (debian/control)"
 php -v 2>/dev/null | head -1 || echo "php: not installed (no php tests expected)"
 endgroup
+
+# .github/ci/siblings (optional): sibling repositories (cloned next to this one by the workflow)
+# whose packages this one needs installed (Depends), in build order. They are built first into
+# ci-out/siblings/, installed together with this repository's packages and not linted here.
+sibs=$(nocomment .github/ci/siblings | awk '{print $1}' | xargs)
+if [ -n "$sibs" ]; then
+    group "Sibling packages"
+    mkdir -p "$out/siblings"
+    for sib in $sibs; do
+        [ -f "../$sib/debian/control" ] || die "sibling $sib: no ../$sib/debian/control (not cloned?)"
+        if ! (cd "../$sib" && apt-get -y -qq build-dep ./ && dpkg-buildpackage -us -uc -b) > "$out/sibling-$sib.log" 2>&1; then
+            tail -40 "$out/sibling-$sib.log"; endgroup; die "sibling $sib build failed (ci-out/sibling-$sib.log)"
+        fi
+        mv ../*.deb "$out/siblings/"
+        rm -f ../*.changes ../*.buildinfo
+        echo "sibling $sib built"; for f in "$out"/siblings/*.deb; do echo "  $(basename "$f")"; done
+    done
+    endgroup
+fi
 
 group "Build binary packages"
 # .github/ci/prebuild (optional, executable): prepares a source tree that is not the
@@ -79,7 +99,9 @@ for deb in "$out"/*.deb; do
     case " $noinst " in *" $pkg "*) echo "not installed: $pkg (.github/ci/noinstall)"; continue ;; esac
     debs="$debs $deb"
 done
-apt-get -y -qq install $debs || die "install of the built .deb packages"
+sibdebs=""
+for f in "$out"/siblings/*.deb; do [ -e "$f" ] && sibdebs="$sibdebs $f"; done
+apt-get -y -qq install $sibdebs $debs || die "install of the built .deb packages"
 for deb in $debs; do
     pkg=$(basename "$deb"); pkg=${pkg%%_*}
     dpkg-query -W -f='${Package} ${Version} ${Status}\n' "$pkg" || die "$pkg not installed after install step"
