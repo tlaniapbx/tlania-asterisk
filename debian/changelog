@@ -1,3 +1,12 @@
+tlania-asterisk (24.0.0-5) trixie; urgency=medium
+
+  * /etc/asterisk 0770 and its startup configs 0660 (no access for other
+    local users: AMI and database secrets were readable); on upgrade the
+    0775/0664 statoverrides set by 24.0.0-4 are replaced, overrides set by the
+    administrator are kept (W1 verifier finding M2).
+
+ -- Evert Daniel Romero Garrido <taniapbx@gmail.com>  Sun, 22 Nov 2026 10:12:21 -0600
+
 tlania-asterisk (24.0.0-4) trixie; urgency=medium
 
   * Debian packaging for Debian 13 "trixie" (T15.1, decisions D27, D33, D41,

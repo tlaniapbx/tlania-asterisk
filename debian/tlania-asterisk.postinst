@@ -5,13 +5,16 @@ set -e
 # Directories Asterisk writes to. The archive records root:root (Rules-Requires-Root: no),
 # so ownership comes from dpkg-statoverride, which dpkg also applies on every later unpack:
 # a running Asterisk keeps write access while an upgrade is unpacked (D46).
+# /etc/asterisk holds secrets (the AMI secret in manager.conf, database credentials, PJSIP
+# passwords): no access for other users. Asterisk and the web interface (php-fpm pool) run as
+# asterisk; root helpers need no group.
 # Keep this list in sync with postrm (tests/deb_metadata_test.sh compares them).
 statoverrides() {
     cat <<'LIST'
-0775 /etc/asterisk
-0664 /etc/asterisk/asterisk.conf
-0664 /etc/asterisk/logger.conf
-0664 /etc/asterisk/modules.conf
+0770 /etc/asterisk
+0660 /etc/asterisk/asterisk.conf
+0660 /etc/asterisk/logger.conf
+0660 /etc/asterisk/modules.conf
 0775 /var/cache/asterisk
 0775 /var/lib/asterisk
 0755 /var/lib/asterisk/agi-bin
@@ -33,16 +36,32 @@ statoverrides() {
 LIST
 }
 
+# The override 24.0.0-4 set for a path whose mode changed since (empty for the others): on
+# upgrade it is replaced, as it is ours; any other existing override is the administrator's.
+earlier_default() {
+    case "$1" in
+        /etc/asterisk) echo 775 ;;
+        /etc/asterisk/asterisk.conf|/etc/asterisk/logger.conf|/etc/asterisk/modules.conf) echo 664 ;;
+    esac
+}
+
 case "$1" in
     configure)
         # The asterisk user must exist before the ownership below. dh_installsysusers
         # repeats this call further down, where it changes nothing.
         systemd-sysusers ${DPKG_ROOT:+--root="$DPKG_ROOT"} tlania-asterisk.conf
         statoverrides | while read -r mode path; do
-            # an override the administrator set is kept
-            if ! dpkg-statoverride --list "$path" >/dev/null 2>&1; then
-                dpkg-statoverride --update --add asterisk asterisk "$mode" "$path"
+            # an override the administrator set is kept; our own earlier default is replaced
+            if cur=$(dpkg-statoverride --list "$path" 2>/dev/null) && [ -n "$cur" ]; then
+                old=$(earlier_default "$path")
+                # "<user> <group> <mode> <path>", the mode without leading zeros
+                cur=$(printf '%s\n' "$cur" | awk '{ sub(/^0+/, "", $3); print $1, $2, $3, $4 }')
+                if [ -z "$old" ] || [ "$cur" != "asterisk asterisk $old $path" ]; then
+                    continue
+                fi
+                dpkg-statoverride --remove "$path"
             fi
+            dpkg-statoverride --update --add asterisk asterisk "$mode" "$path"
         done
         # D46: an upgrade never stops or restarts a running Asterisk. Leave a flag for
         # the web interface and the update tools; systemd removes /run/asterisk, and the

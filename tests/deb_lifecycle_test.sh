@@ -53,8 +53,8 @@ getent passwd asterisk >/dev/null && ok "user asterisk exists" || bad "no asteri
 uid=$(id -u asterisk 2>/dev/null)
 [ -n "$uid" ] && [ "$uid" -lt 1000 ] && ok "asterisk uid $uid is a system id" || bad "asterisk uid '$uid'"
 id -nG asterisk | tr ' ' '\n' | grep -qx www-data && ok "asterisk is in www-data" || bad "asterisk not in www-data"
-for spec in '/etc/asterisk asterisk:asterisk 775' '/etc/asterisk/asterisk.conf asterisk:asterisk 664' \
-    '/etc/asterisk/modules.conf asterisk:asterisk 664' '/etc/asterisk/logger.conf asterisk:asterisk 664' \
+for spec in '/etc/asterisk asterisk:asterisk 770' '/etc/asterisk/asterisk.conf asterisk:asterisk 660' \
+    '/etc/asterisk/modules.conf asterisk:asterisk 660' '/etc/asterisk/logger.conf asterisk:asterisk 660' \
     '/var/lib/asterisk asterisk:asterisk 775' '/var/spool/asterisk asterisk:asterisk 775' \
     '/var/spool/asterisk/voicemail asterisk:asterisk 755' '/var/log/asterisk asterisk:asterisk 775' \
     '/var/cache/asterisk asterisk:asterisk 775' '/var/lib/asterisk/moh asterisk:asterisk 775' \
@@ -79,6 +79,14 @@ for m in chan_pjsip.so res_pjsip.so app_confbridge.so res_fax_spandsp.so res_odb
     asterisk -rx "module show like $m" 2>/dev/null | grep -q "^$m " && ok "module $m loaded" || bad "module $m not loaded"
 done
 [ "$(ps -o user= -p "$(pid)")" = asterisk ] && ok "asterisk runs as user asterisk" || bad "asterisk runs as $(ps -o user= -p "$(pid)")"
+# /etc/asterisk holds secrets: another local user can neither list it nor read a file in it
+for u in nobody www-data; do
+    if runuser -u "$u" -- ls /etc/asterisk >/dev/null 2>&1 || runuser -u "$u" -- cat /etc/asterisk/asterisk.conf >/dev/null 2>&1; then
+        bad "user $u reads /etc/asterisk"
+    else
+        ok "user $u can neither list /etc/asterisk nor read its files"
+    fi
+done
 
 # --- data a real system has: must survive remove and purge ---------------------------
 seed="/var/spool/asterisk/voicemail/default/1000/INBOX/msg0000.txt
@@ -100,6 +108,7 @@ after=$(pid)
     || bad "upgrade restarted or stopped Asterisk (MainPID $before -> $after)"
 [ -f /run/asterisk/restart-pending ] && ok "restart-pending flag: $(cat /run/asterisk/restart-pending)" || bad "no /run/asterisk/restart-pending after upgrade"
 [ "$(owner /var/spool/asterisk)" = "asterisk:asterisk 775" ] && ok "ownership kept across the upgrade" || bad "/var/spool/asterisk after upgrade: $(owner /var/spool/asterisk)"
+[ "$(owner /etc/asterisk)" = "asterisk:asterisk 770" ] && ok "/etc/asterisk still 0770 after the upgrade" || bad "/etc/asterisk after upgrade: $(owner /etc/asterisk)"
 systemctl restart asterisk.service && wait_booted
 [ ! -e /run/asterisk/restart-pending ] && ok "a restart clears the flag" || bad "flag survived the restart"
 
