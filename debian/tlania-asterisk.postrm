@@ -1,0 +1,56 @@
+#!/bin/sh
+# postrm of tlania-asterisk (T15.1, R4): remove and upgrade keep everything; purge drops
+# only what this package created (statoverrides, the cache; dpkg removes the conffiles and
+# the tmpfiles.d snippet below removes /run/asterisk). Spool, recordings, voicemail, astdb,
+# logs and configuration written by other tools stay, and so does the asterisk user.
+set -e
+
+# Same list as postinst (tests/deb_metadata_test.sh compares them).
+statoverride_paths() {
+    cat <<'LIST'
+/etc/asterisk
+/etc/asterisk/asterisk.conf
+/etc/asterisk/logger.conf
+/etc/asterisk/modules.conf
+/var/cache/asterisk
+/var/lib/asterisk
+/var/lib/asterisk/agi-bin
+/var/lib/asterisk/keys
+/var/lib/asterisk/moh
+/var/lib/asterisk/sounds
+/var/log/asterisk
+/var/log/asterisk/cdr-csv
+/var/log/asterisk/cdr-custom
+/var/log/asterisk/cel-custom
+/var/spool/asterisk
+/var/spool/asterisk/dictate
+/var/spool/asterisk/meetme
+/var/spool/asterisk/monitor
+/var/spool/asterisk/recording
+/var/spool/asterisk/system
+/var/spool/asterisk/tmp
+/var/spool/asterisk/voicemail
+LIST
+}
+
+case "$1" in
+    purge)
+        statoverride_paths | while read -r path; do
+            # only the overrides this package added (owner asterisk)
+            if dpkg-statoverride --list "$path" 2>/dev/null | grep -q '^asterisk asterisk '; then
+                dpkg-statoverride --remove "$path"
+            fi
+        done
+        rm -rf "${DPKG_ROOT:-}/var/cache/asterisk"
+        ;;
+    remove|upgrade|failed-upgrade|abort-install|abort-upgrade|disappear)
+        ;;
+    *)
+        echo "postrm called with unknown argument '$1'" >&2
+        exit 1
+        ;;
+esac
+
+#DEBHELPER#
+
+exit 0

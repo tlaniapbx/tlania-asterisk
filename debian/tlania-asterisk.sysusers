@@ -1,0 +1,6 @@
+# User and group of Asterisk. The id is allocated dynamically by systemd-sysusers, as
+# Debian policy wants for system users (9.2.2); nothing in Tlania depends on a fixed id.
+# asterisk joins www-data: the PHP pool of the web interface runs as asterisk and Apache
+# as www-data (D28); www-data always exists on Debian (base-passwd, essential).
+u asterisk - "Asterisk PBX" /var/lib/asterisk /bin/bash
+m asterisk www-data

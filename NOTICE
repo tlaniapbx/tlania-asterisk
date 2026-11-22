@@ -1,12 +1,12 @@
 tlania-asterisk
 Copyright (C) 2026 Evert Daniel Romero Garrido (packaging for the Tlania distribution)
 
-This repository contains the RPM packaging of Asterisk for Tlania, a PBX distribution
+This repository contains the Debian packaging of Asterisk for Tlania (Debian 13), a PBX distribution
 derived from Issabel (Copyright (C) Issabel Foundation and contributors), which is derived
 from Elastix (Copyright (C) PaloSanto Solutions S.A.).
 
-Packaged software (not stored in this repository; downloaded as tarballs and kept in the
-source RPM):
+Packaged software (not stored in this repository; downloaded as tarballs, verified by
+SHA-256 and kept as the orig tarballs of the Debian source package):
 - Asterisk, Copyright (C) Sangoma Technologies and contributors, GPL-2.0-only
   (LICENSE and COPYING of the Asterisk tarball).
 - pjproject 2.17 (bundled into Asterisk), Copyright (C) Teluu Inc. and contributors,
@@ -16,5 +16,5 @@ source RPM):
 Layout and scriptlet ideas come from Fedora's asterisk.spec
 (https://src.fedoraproject.org/rpms/asterisk), MIT-licensed packaging metadata.
 
-Tlania is distributed with packages of AlmaLinux OS 10. Tlania is not AlmaLinux OS and is
-not endorsed by the AlmaLinux OS Foundation.
+Tlania is distributed with packages of Debian 13. Tlania is not Debian and is not
+endorsed by the Debian project.

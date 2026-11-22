@@ -1,0 +1,10 @@
+#!/bin/sh
+# deb13 CI hook: tlania-asterisk is a 3.0 (quilt) package (D41). Download and verify the
+# upstream tarballs (sources/tlania-asterisk.sha256), write the orig tarballs and the
+# unpacked tree under $1, and print the tree to build in.
+set -eu
+out=$1
+sources/get-orig.sh "$out" >&2
+tree=$(find "$out" -mindepth 1 -maxdepth 1 -type d -name 'tlania-asterisk-*' | head -1)
+[ -n "$tree" ] || { echo "prebuild: no unpacked tree in $out" >&2; exit 1; }
+echo "$tree"

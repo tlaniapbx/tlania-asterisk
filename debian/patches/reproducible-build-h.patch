@@ -1,0 +1,26 @@
+Description: Reproducible build information
+ build_tools/make_build_h writes the build host name, kernel, user and date
+ into include/asterisk/build.h, which "core show version" and "core show
+ settings" print. When SOURCE_DATE_EPOCH is set (dpkg-buildpackage sets it
+ from debian/changelog) the date comes from it and the host and user are
+ fixed strings, so two builds of the same source give the same binaries.
+Author: Evert Daniel Romero Garrido <taniapbx@gmail.com>
+Forwarded: not-needed
+Last-Update: 2026-11-21
+
+--- a/build_tools/make_build_h
++++ b/build_tools/make_build_h
+@@ -5,6 +5,13 @@
+ OS=`uname -s`
+ USER=`id | awk -F")" '{print $1}'| awk -F"(" '{print $2}' | sed 's/\\\\/\\\\\\\\/g'`
+ DATE=`date -u "+%Y-%m-%d %H:%M:%S"`
++if [ -n "${SOURCE_DATE_EPOCH}" ]; then
++	HOSTNAME=tlania
++	KERNEL=unknown
++	MACHINE=x86_64
++	USER=tlania
++	DATE=`date -u -d "@${SOURCE_DATE_EPOCH}" "+%Y-%m-%d %H:%M:%S"`
++fi
+ cat << END
+ /*
+  * build.h

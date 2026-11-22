@@ -1,5 +1,0 @@
-# User and group of Asterisk, same ids as the Tlania/Issabel reference server (990).
-# Membership in group apache is added by the package scriptlets only when that group
-# exists (httpd is installed later than Asterisk): an "m asterisk apache" line here
-# would create group apache with a random gid before httpd creates it with gid 48.
-u asterisk 990 "Asterisk PBX" /var/lib/asterisk /bin/bash

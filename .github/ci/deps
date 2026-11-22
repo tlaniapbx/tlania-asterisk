@@ -1,0 +1,3 @@
+# get-orig.sh downloads the upstream tarballs
+curl
+ca-certificates

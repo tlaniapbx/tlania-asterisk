@@ -1,0 +1,109 @@
+Source: tlania-asterisk
+Section: comm
+Priority: optional
+Maintainer: Evert Daniel Romero Garrido <taniapbx@gmail.com>
+Build-Depends: debhelper-compat (= 13),
+               dh-sequence-installsysusers,
+               bzip2,
+               dahdi-source,
+               file,
+               libcurl4-openssl-dev,
+               libedit-dev,
+               libjansson-dev,
+               libncurses-dev,
+               libpri-dev,
+               libspandsp-dev,
+               libspeexdsp-dev,
+               libsqlite3-dev,
+               libsrtp2-dev,
+               libssl-dev,
+               libtonezone-dev,
+               libxml2-dev,
+               libxslt1-dev,
+               liburiparser-dev,
+               patch,
+               pkgconf,
+               python3,
+               unixodbc-dev,
+               uuid-dev
+Standards-Version: 4.7.2
+Rules-Requires-Root: no
+Homepage: https://www.asterisk.org/
+Vcs-Browser: https://github.com/tlaniapbx/tlania-asterisk
+Vcs-Git: https://github.com/tlaniapbx/tlania-asterisk.git -b debian13
+
+Package: tlania-asterisk
+Architecture: amd64
+Depends: ${misc:Depends}, ${shlibs:Depends}
+Recommends: logrotate,
+            tlania-asterisk-moh,
+            tlania-asterisk-odbc,
+            tlania-asterisk-sounds-core-en
+Suggests: python3, tlania-asterisk-dahdi
+Provides: asterisk (= ${binary:Version})
+Conflicts: asterisk
+Replaces: asterisk
+Description: Asterisk 24 LTS PBX for Tlania
+ Asterisk is an open source PBX and telephony toolkit. This package is the
+ Asterisk 24 LTS build of the Tlania distribution: the core and the modules of
+ the Tlania reference server (PJSIP with bundled pjproject, IAX2, ConfBridge,
+ MixMonitor, fax over spandsp), the asterisk.service unit, the asterisk system
+ user and the logrotate policy. ODBC and DAHDI modules are in
+ tlania-asterisk-odbc and tlania-asterisk-dahdi.
+ .
+ Built for the x86-64 baseline (no CPU-specific tuning), so it runs on every
+ amd64 machine Debian supports. A package upgrade never stops or restarts a
+ running Asterisk; it leaves /run/asterisk/restart-pending instead.
+
+Package: tlania-asterisk-dev
+Section: devel
+Architecture: amd64
+Depends: tlania-asterisk (= ${binary:Version}), ${misc:Depends}
+Provides: asterisk-dev (= ${binary:Version})
+Conflicts: asterisk-dev
+Replaces: asterisk-dev
+Description: Asterisk 24 LTS PBX for Tlania - development files
+ Header files and link names of the private Asterisk libraries, to build
+ external Asterisk modules against tlania-asterisk.
+
+Package: tlania-asterisk-odbc
+Architecture: amd64
+Depends: tlania-asterisk (= ${binary:Version}), ${misc:Depends}, ${shlibs:Depends}
+Description: Asterisk 24 LTS PBX for Tlania - ODBC modules
+ The ODBC modules of Asterisk: res_odbc, res_odbc_transaction, res_config_odbc,
+ func_odbc, cdr_odbc, cdr_adaptive_odbc and cel_odbc (CDR and CEL to MariaDB
+ through unixODBC, realtime configuration).
+
+Package: tlania-asterisk-dahdi
+Architecture: amd64
+Depends: tlania-asterisk (= ${binary:Version}), ${misc:Depends}, ${shlibs:Depends}
+Suggests: dahdi-dkms
+Description: Asterisk 24 LTS PBX for Tlania - DAHDI modules (experimental)
+ The DAHDI modules of Asterisk: chan_dahdi (analog and PRI cards), codec_dahdi,
+ res_timing_dahdi and app_flash, and the span_config.d hook of the DAHDI tools.
+ Optional and experimental in Tlania: they need
+ the DAHDI kernel drivers, which are not part of this package.
+
+Package: tlania-asterisk-sounds-core-en
+Architecture: all
+Depends: tlania-asterisk, ${misc:Depends}
+Provides: asterisk-sounds-core-en-gsm
+Description: Asterisk core sounds for Tlania - English, GSM format
+ English core prompts of Asterisk (asterisk-core-sounds-en-gsm 1.6.1), the
+ set the Tlania reference server installs.
+
+Package: tlania-asterisk-sounds-core-es
+Architecture: all
+Depends: tlania-asterisk, ${misc:Depends}
+Provides: asterisk-sounds-core-es-gsm
+Description: Asterisk core sounds for Tlania - Spanish, GSM format
+ Spanish core prompts of Asterisk (asterisk-core-sounds-es-gsm 1.6.1), in the
+ same GSM format as the English set.
+
+Package: tlania-asterisk-moh
+Architecture: all
+Depends: tlania-asterisk, ${misc:Depends}
+Provides: asterisk-moh-opsound-wav
+Description: Asterisk music on hold for Tlania - opsound.org, WAV format
+ Default music on hold of Asterisk (asterisk-moh-opsound-wav 2.03), the set
+ the Tlania reference server installs.

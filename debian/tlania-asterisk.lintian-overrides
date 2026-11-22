@@ -1,0 +1,23 @@
+# libasteriskpj (bundled pjproject) and libasteriskssl are private libraries of Asterisk,
+# installed by upstream in /usr/lib and linked only by /usr/sbin/asterisk; they are not
+# meant for other packages, so they get no library package of their own.
+package-name-doesnt-match-sonames libasteriskpj2 libasteriskssl1
+# Asterisk modules and libasteriskssl are plugins of /usr/sbin/asterisk: the symbols they
+# use come from the asterisk binary (exported with --export-dynamic), not from a NEEDED
+# library, so some of them have no NEEDED entry at all.
+shared-library-lacks-prerequisites [usr/lib/asterisk/modules/*.so]
+shared-library-lacks-prerequisites [usr/lib/libasteriskssl.so.1]
+# res_curl only initialises libcurl; it calls no libc function directly.
+library-not-linked-against-libc [usr/lib/asterisk/modules/res_curl.so]
+# Upstream debug helpers, run by bash at run time: ast_coredumper enables extglob before
+# the line "bash -n" rejects; ast_loggrabber carries a Python program after its shell
+# part (marker @@@SCRIPTSTART@@@), which it extracts and runs with python3.
+shell-script-fails-syntax-check [var/lib/asterisk/scripts/ast_coredumper]
+shell-script-fails-syntax-check [var/lib/asterisk/scripts/ast_loggrabber]
+# Upstream helpers without a manual page: rasterisk is "asterisk -r" (asterisk(8)),
+# astcanary is started by asterisk itself, astversion prints the installed version.
+no-manual-page [usr/sbin/astcanary]
+no-manual-page [usr/sbin/astversion]
+no-manual-page [usr/sbin/rasterisk]
+# Upstream configuration sample written in ISO-8859-1; shipped unchanged as documentation.
+national-encoding [usr/share/doc/tlania-asterisk/samples/minivm.conf]

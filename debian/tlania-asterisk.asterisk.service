@@ -1,5 +1,6 @@
 [Unit]
 Description=Asterisk PBX
+Documentation=man:asterisk(8) https://docs.asterisk.org/
 After=network-online.target mariadb.service
 Wants=network-online.target
 

@@ -1,0 +1,24 @@
+tlania-asterisk (24.0.0-4) trixie; urgency=medium
+
+  * Debian packaging for Debian 13 "trixie" (T15.1, decisions D27, D33, D41,
+    D46), replacing the AlmaLinux 10 RPM 24.0.0-3: same upstream Asterisk
+    24.0.0, bundled pjproject 2.17, configure options and menuselect line
+    (BUILD_NATIVE disabled, asserted during the build).
+  * Source format 3.0 (quilt): the upstream tarballs of Asterisk, pjproject,
+    the core sounds (en, es) and music on hold are the orig tarballs, checked
+    against sources/tlania-asterisk.sha256 by sources/get-orig.sh; the build
+    downloads nothing.
+  * Module directory /usr/lib/asterisk/modules, private libraries in /usr/lib
+    (S-AST). ODBC and DAHDI modules move to tlania-asterisk-odbc and
+    tlania-asterisk-dahdi (optional, D33); the devel package is
+    tlania-asterisk-dev.
+  * asterisk user from sysusers.d with a dynamic id and membership in
+    www-data; ownership of the Asterisk directories through
+    dpkg-statoverride, removed on purge.
+  * A package upgrade neither stops nor restarts a running Asterisk (D46):
+    it writes /run/asterisk/restart-pending, which goes away with the next
+    stop of the service.
+  * Reproducible build.h: the build host, user and date come from
+    SOURCE_DATE_EPOCH instead of the build machine.
+
+ -- Evert Daniel Romero Garrido <taniapbx@gmail.com>  Sat, 21 Nov 2026 21:00:00 -0600

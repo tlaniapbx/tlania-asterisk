@@ -1,10 +1,10 @@
 #!/bin/bash
 # Static checks of the systemd unit, sysusers.d, tmpfiles.d and logrotate files shipped
-# by tlania-asterisk (sources/). Runs as any user; uses systemd-analyze, systemd-sysusers,
+# by tlania-asterisk (debian/). Runs as any user; uses systemd-analyze, systemd-sysusers,
 # systemd-tmpfiles and logrotate when they are installed and reports SKIP otherwise.
 set -uo pipefail
 here=$(cd "$(dirname "$0")" && pwd)
-src=$here/../sources
+src=$here/../debian
 tmp=$(mktemp -d); trap 'rm -rf "$tmp"' EXIT
 pass=0; fail=0; skip=0
 ok()   { pass=$((pass+1)); echo "PASS $*"; }
@@ -13,12 +13,13 @@ skp()  { skip=$((skip+1)); echo "SKIP $*"; }
 have() { command -v "$1" >/dev/null 2>&1; }
 
 # 1. asterisk.service: same behaviour as the unit of the reference server
-unit=$src/asterisk.service
+unit=$src/tlania-asterisk.asterisk.service
 for line in 'User=asterisk' 'Group=asterisk' 'RuntimeDirectory=asterisk' \
     'ExecStart=/usr/sbin/asterisk -f -C /etc/asterisk/asterisk.conf' \
     "ExecReload=/usr/sbin/asterisk -rx 'core reload'" 'Restart=on-failure' 'RestartSec=2' \
     'LimitNOFILE=65536' 'Type=simple' 'WantedBy=multi-user.target' \
-    'After=network-online.target mariadb.service' 'Wants=network-online.target'; do
+    'After=network-online.target mariadb.service' 'Wants=network-online.target' \
+    'Documentation=man:asterisk(8) https://docs.asterisk.org/'; do
     grep -qxF "$line" "$unit" && ok "unit has $line" || bad "unit lacks $line"
 done
 if have systemd-analyze; then
@@ -28,7 +29,7 @@ if have systemd-analyze; then
         printf '#!/bin/sh\n' > "$tmp/asterisk"; chmod +x "$tmp/asterisk"
         sed -i "s|/usr/sbin/asterisk|$tmp/asterisk|g" "$tmp/asterisk.service"
     fi
-    out=$(systemd-analyze verify "$tmp/asterisk.service" 2>&1)
+    out=$(systemd-analyze verify --man=no "$tmp/asterisk.service" 2>&1)
     # outside a booted systemd (containers) verify also complains about the host; only
     # messages about this unit count
     rel=$(printf '%s\n' "$out" | grep 'asterisk.service' || true)
@@ -37,18 +38,25 @@ else
     skp "systemd-analyze not installed"
 fi
 
-# 2. sysusers.d: user and group asterisk with uid/gid 990
-grep -qE '^u asterisk 990 "Asterisk PBX" /var/lib/asterisk /bin/bash$' "$src/asterisk.sysusers" \
-    && ok "sysusers line u asterisk 990" || bad "sysusers line"
-grep -qE '^m ' "$src/asterisk.sysusers" && bad "sysusers must not add group members (see comment)" \
-    || ok "sysusers has no m line"
+# 2. sysusers.d: user and group asterisk with a dynamic id (Debian policy 9.2.2), member
+#    of www-data (D28: the PHP pool runs as asterisk, Apache as www-data)
+sys=$src/tlania-asterisk.sysusers
+grep -qxE 'u asterisk - "Asterisk PBX" /var/lib/asterisk /bin/bash' "$sys" \
+    && ok "sysusers line u asterisk - (dynamic id)" || bad "sysusers u line"
+grep -qxE 'm asterisk www-data' "$sys" && ok "sysusers adds asterisk to www-data" || bad "sysusers m line"
 if have systemd-sysusers; then
     mkdir -p "$tmp/root/etc"
-    if out=$(systemd-sysusers --root="$tmp/root" "$src/asterisk.sysusers" 2>&1); then
-        grep -qx 'asterisk:x:990:990:Asterisk PBX:/var/lib/asterisk:/bin/bash' "$tmp/root/etc/passwd" \
-            && ok "systemd-sysusers creates asterisk 990:990" \
+    # www-data comes from base-passwd on every Debian system
+    echo 'www-data:x:33:33:www-data:/var/www:/usr/sbin/nologin' > "$tmp/root/etc/passwd"
+    echo 'www-data:x:33:' > "$tmp/root/etc/group"
+    if out=$(systemd-sysusers --root="$tmp/root" "$sys" 2>&1); then
+        grep -qE '^asterisk:x:[0-9]+:[0-9]+:Asterisk PBX:/var/lib/asterisk:/bin/bash$' "$tmp/root/etc/passwd" \
+            && ok "systemd-sysusers creates asterisk" \
             || bad "systemd-sysusers result: $(cat "$tmp/root/etc/passwd")"
-        grep -q '^asterisk:x:990:' "$tmp/root/etc/group" && ok "group asterisk gid 990" || bad "group asterisk"
+        uid=$(awk -F: '$1=="asterisk"{print $3}' "$tmp/root/etc/passwd")
+        [ -n "$uid" ] && [ "$uid" -lt 1000 ] && ok "asterisk uid $uid is a system id" || bad "asterisk uid '$uid'"
+        grep -qE '^www-data:x:33:(.*,)?asterisk(,|$)' "$tmp/root/etc/group" && ok "asterisk in group www-data (gid unchanged)" \
+            || bad "group www-data: $(grep '^www-data' "$tmp/root/etc/group")"
     else
         bad "systemd-sysusers: $out"
     fi
@@ -57,7 +65,7 @@ else
 fi
 
 # 3. tmpfiles.d
-grep -qxE 'd /run/asterisk 0755 asterisk asterisk -' "$src/asterisk.tmpfiles" \
+grep -qxE 'd /run/asterisk 0755 asterisk asterisk -' "$src/tlania-asterisk.tmpfiles" \
     && ok "tmpfiles line /run/asterisk" || bad "tmpfiles line"
 if have systemd-tmpfiles; then
     # --cat-config style parse without touching the system: unknown user names are reported
@@ -65,7 +73,7 @@ if have systemd-tmpfiles; then
     mkdir -p "$tmp/troot/etc" "$tmp/troot/run"
     echo 'asterisk:x:990:990::/:/sbin/nologin' > "$tmp/troot/etc/passwd"
     echo 'asterisk:x:990:' > "$tmp/troot/etc/group"
-    if out=$(systemd-tmpfiles --root="$tmp/troot" --create "$src/asterisk.tmpfiles" 2>&1) \
+    if out=$(systemd-tmpfiles --root="$tmp/troot" --create "$src/tlania-asterisk.tmpfiles" 2>&1) \
         && [ -d "$tmp/troot/run/asterisk" ]; then
         ok "systemd-tmpfiles creates /run/asterisk"
     elif printf '%s' "$out" | grep -qi 'operation not permitted'; then
@@ -78,23 +86,26 @@ else
     skp "systemd-tmpfiles not installed"
 fi
 
-# 4. logrotate: explicit names, su, no issabelpbx.log; logrotate -d on a fake tree that
+# 4. logrotate: explicit names, su, no tlaniapbx.log; logrotate -d on a fake tree that
 #    reproduces the reference server (/var/log/asterisk 0775, group writable)
-lr=$src/asterisk.logrotate
+lr=$src/tlania-asterisk.asterisk.logrotate
 grep -qE '^[[:space:]]*su asterisk asterisk$' "$lr" && ok "logrotate su asterisk asterisk" || bad "logrotate su"
-grep -v '^#' "$lr" | grep -q 'issabelpbx\|\*' && bad "logrotate must not glob or list issabelpbx.log" \
+grep -v '^#' "$lr" | grep -q 'tlaniapbx\|\*' && bad "logrotate must not glob or list tlaniapbx.log" \
     || ok "logrotate uses explicit names only"
 for f in full messages security queue_log; do
     grep -qx "/var/log/asterisk/$f" "$lr" && ok "logrotate rotates $f" || bad "logrotate misses $f"
 done
 if have logrotate; then
     d=$tmp/lr/var/log/asterisk; mkdir -p "$d"; chmod 0775 "$d"
+    # as root logrotate su-s to asterisk: it must be able to traverse the private mktemp tree
+    if [ "$(id -u)" = 0 ]; then chmod 0755 "$tmp" "$tmp/lr" "$tmp/lr/var" "$tmp/lr/var/log"; fi
     # the VM directory is group writable by a group other than root (asterisk); as root,
     # give the fake one such a group so that logrotate applies the same check
     if [ "$(id -u)" = 0 ]; then chgrp "$(getent group asterisk >/dev/null && echo asterisk || echo daemon)" "$d"; fi
-    for f in full messages security queue_log issabelpbx.log; do echo x > "$d/$f"; done
+    for f in full messages security queue_log tlaniapbx.log; do echo x > "$d/$f"; done
     user=asterisk; group=asterisk
-    if ! getent passwd asterisk >/dev/null; then user=$(id -un); group=$(id -gn); fi
+    # su to asterisk needs root (logrotate switches euid); as a plain user (CI) test with our own ids
+    if [ "$(id -u)" != 0 ] || ! getent passwd asterisk >/dev/null; then user=$(id -un); group=$(id -gn); fi
     sed -e "s|/var/log/asterisk|$d|g" -e "s|su asterisk asterisk|su $user $group|" \
         -e "s|create 0640 asterisk asterisk|create 0640 $user $group|" "$lr" > "$tmp/asterisk"
     cp "$tmp/asterisk" "$tmp/nosu"; sed -i '/^[[:space:]]*su /d' "$tmp/nosu"
@@ -106,8 +117,8 @@ if have logrotate; then
     fi
     printf '%s\n' "$out" | grep -q "considering log $d/full" && ok "logrotate considers full" \
         || bad "logrotate does not consider full"
-    printf '%s\n' "$out" | grep -q 'issabelpbx' && bad "logrotate touches issabelpbx.log" \
-        || ok "logrotate leaves issabelpbx.log alone"
+    printf '%s\n' "$out" | grep -q 'tlaniapbx' && bad "logrotate touches tlaniapbx.log" \
+        || ok "logrotate leaves tlaniapbx.log alone"
     # control: without su the fake tree must reproduce the VM error (insecure permissions)
     if [ "$(id -u)" = 0 ]; then
         # output captured first: grep -q closing the pipe early would fail it under pipefail

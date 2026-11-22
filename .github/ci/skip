@@ -1,0 +1,1 @@
+tests/deb_lifecycle_test.sh  # needs systemd as PID 1 and root (install/start/upgrade/purge); run in a tlania/base:deb13 container

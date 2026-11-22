@@ -1,4 +1,10 @@
 # Modules built by the reference recipe (install-el10/02-asterisk.md) that the VM does not
-# load (first RPM build 2026-11-21: 316 loaded + these 2 = 318 shipped). Every line needs a reason.
+# load (first RPM build 2026-11-21: 316 loaded + 2 = 318 shipped; Debian 13 build: 316 + the
+# 7 below = 323 shipped, 4 of them in tlania-asterisk-dahdi). Every line needs a reason.
 res_phoneprov.so                  # noload in tlaniaPBX framework/amp_conf/astetc/modules.conf:91 (phones are provisioned by endpointconfig2)
 res_pjsip_phoneprov_provider.so   # noload in tlaniaPBX framework/amp_conf/astetc/modules.conf:92 (needs res_phoneprov)
+res_config_ldap.so                # built on Debian: libldap-dev comes in with libcurl4-openssl-dev; declines to load without res_ldap.conf
+app_flash.so                      # dahdi: tlania-asterisk-dahdi (D33, optional), needs DAHDI headers (dahdi-source)
+chan_dahdi.so                     # dahdi: tlania-asterisk-dahdi (D33, optional)
+codec_dahdi.so                    # dahdi: tlania-asterisk-dahdi (D33, optional)
+res_timing_dahdi.so               # dahdi: tlania-asterisk-dahdi (D33, optional)

@@ -1,5 +1,5 @@
-# Asterisk logs. Explicit names on purpose: issabelpbx.log is rotated by its own
-# file (issabelpbx.logrotate) and a "*.log" glob here would match it twice.
+# Asterisk logs. Explicit names on purpose: tlaniapbx.log is rotated by its own
+# file and a "*.log" glob here would match it twice.
 # "su" is required because /var/log/asterisk is group writable (0775 asterisk).
 /var/log/asterisk/full
 /var/log/asterisk/messages

@@ -1,0 +1,12 @@
+etc/asterisk/asterisk.conf
+etc/asterisk/logger.conf
+etc/asterisk/modules.conf
+usr/lib/asterisk
+usr/lib/libasteriskpj.so.*
+usr/lib/libasteriskssl.so.*
+usr/sbin
+usr/share/doc/tlania-asterisk/samples
+var/cache/asterisk
+var/lib/asterisk
+var/log/asterisk
+var/spool/asterisk

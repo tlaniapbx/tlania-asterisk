@@ -1,0 +1,65 @@
+#!/bin/sh
+# postinst of tlania-asterisk (T15.1, R4, R7, D46)
+set -e
+
+# Directories Asterisk writes to. The archive records root:root (Rules-Requires-Root: no),
+# so ownership comes from dpkg-statoverride, which dpkg also applies on every later unpack:
+# a running Asterisk keeps write access while an upgrade is unpacked (D46).
+# Keep this list in sync with postrm (tests/deb_metadata_test.sh compares them).
+statoverrides() {
+    cat <<'LIST'
+0775 /etc/asterisk
+0664 /etc/asterisk/asterisk.conf
+0664 /etc/asterisk/logger.conf
+0664 /etc/asterisk/modules.conf
+0775 /var/cache/asterisk
+0775 /var/lib/asterisk
+0755 /var/lib/asterisk/agi-bin
+0755 /var/lib/asterisk/keys
+0775 /var/lib/asterisk/moh
+0775 /var/lib/asterisk/sounds
+0775 /var/log/asterisk
+0755 /var/log/asterisk/cdr-csv
+0755 /var/log/asterisk/cdr-custom
+0755 /var/log/asterisk/cel-custom
+0775 /var/spool/asterisk
+0755 /var/spool/asterisk/dictate
+0755 /var/spool/asterisk/meetme
+0755 /var/spool/asterisk/monitor
+0755 /var/spool/asterisk/recording
+0755 /var/spool/asterisk/system
+0755 /var/spool/asterisk/tmp
+0755 /var/spool/asterisk/voicemail
+LIST
+}
+
+case "$1" in
+    configure)
+        # The asterisk user must exist before the ownership below. dh_installsysusers
+        # repeats this call further down, where it changes nothing.
+        systemd-sysusers ${DPKG_ROOT:+--root="$DPKG_ROOT"} tlania-asterisk.conf
+        statoverrides | while read -r mode path; do
+            # an override the administrator set is kept
+            if ! dpkg-statoverride --list "$path" >/dev/null 2>&1; then
+                dpkg-statoverride --update --add asterisk asterisk "$mode" "$path"
+            fi
+        done
+        # D46: an upgrade never stops or restarts a running Asterisk. Leave a flag for
+        # the web interface and the update tools; systemd removes /run/asterisk, and the
+        # flag with it, whenever the service stops.
+        if [ -n "$2" ] && [ -z "${DPKG_ROOT:-}" ] && [ -S /run/asterisk/asterisk.ctl ]; then
+            printf 'tlania-asterisk upgraded from %s; restart Asterisk to run the new version\n' "$2" \
+                > /run/asterisk/restart-pending
+        fi
+        ;;
+    abort-upgrade|abort-remove|abort-deconfigure|triggered)
+        ;;
+    *)
+        echo "postinst called with unknown argument '$1'" >&2
+        exit 1
+        ;;
+esac
+
+#DEBHELPER#
+
+exit 0
