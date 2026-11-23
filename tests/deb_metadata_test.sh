@@ -165,7 +165,7 @@ done
 grep -q 'systemd-sysusers' "$ctl/postinst" && ok "postinst creates the asterisk user" || bad "postinst lacks systemd-sysusers"
 # the user must exist before the first chown/statoverride
 u=$(grep -n '^[[:space:]]*systemd-sysusers ' "$ctl/postinst" | head -1 | cut -d: -f1)
-s=$(grep -n 'dpkg-statoverride --update' "$ctl/postinst" | head -1 | cut -d: -f1)
+s=$(grep -n 'dpkg-statoverride --add' "$ctl/postinst" | head -1 | cut -d: -f1)
 [ -n "$u" ] && [ -n "$s" ] && [ "$u" -lt "$s" ] && ok "user created before ownership is set" || bad "user/ownership order (sysusers line ${u:-none}, statoverride line ${s:-none})"
 grep -qE '(restart|try-restart|reload-or-restart)( |.*)asterisk\.service' "$ctl/postinst" \
     && bad "postinst restarts asterisk (D46)" || ok "postinst never restarts asterisk (D46)"

@@ -23,6 +23,9 @@
 # - the asterisk user writes /etc/asterisk and /run/asterisk: symlinks it plants at the names
 #   the maintainer scripts use (logger.conf.tlania-new, logger.conf.tlania-keep,
 #   restart-pending) never make root write, chown or chmod the file they point to;
+# - FX-85: a listed statoverride path the asterisk user replaced with a symlink (asterisk.conf
+#   with the override 24.0.0-4 left; /var/lib/asterisk/keys after a purge) is skipped with a
+#   warning: the root file or directory it points to keeps its owner and mode;
 # - remove stops the unit and keeps configuration and data; purge removes the two
 #   conffiles and logger.conf, the logrotate file, /var/cache/asterisk, /run/asterisk and
 #   the statoverrides, and keeps voicemail, recordings, astdb, logs and user configuration.
@@ -246,6 +249,26 @@ canary_check "reinstall with planted symlinks"
 as_ast rm -f /etc/asterisk/logger.conf.tlania-new
 pbx_symlink
 
+# --- FX-85 F: the statoverride loop never chowns/chmods through a symlink ------------------
+# the override 24.0.0-4 left for asterisk.conf (664, replaced on upgrade), asterisk.conf
+# replaced by the asterisk user with a symlink to a root-only file
+dpkg-statoverride --remove /etc/asterisk/asterisk.conf
+dpkg-statoverride --add asterisk asterisk 664 /etc/asterisk/asterisk.conf
+canary_set
+as_ast mv /etc/asterisk/asterisk.conf /etc/asterisk/asterisk.conf.orig
+as_ast ln -s "$canary" /etc/asterisk/asterisk.conf
+if dpkg -i "$main" > /tmp/t151-fx85f.log 2>&1; then ok "F: reinstall over a symlinked asterisk.conf"; else bad "F: $(tail -3 /tmp/t151-fx85f.log)"; fi
+canary_check "F: reinstall over a symlinked asterisk.conf (override of 24.0.0-4)"
+grep -q 'warning: /etc/asterisk/asterisk.conf is a symlink' /tmp/t151-fx85f.log \
+    && ok "F: postinst warns about the symlinked asterisk.conf" || bad "F: no warning in $(tail -3 /tmp/t151-fx85f.log)"
+as_ast rm -f /etc/asterisk/asterisk.conf
+as_ast mv /etc/asterisk/asterisk.conf.orig /etc/asterisk/asterisk.conf
+if dpkg -i "$main" > /tmp/t151-fx85f2.log 2>&1; then ok "F: reinstall once asterisk.conf is a file again"; else bad "F: $(tail -3 /tmp/t151-fx85f2.log)"; fi
+[ "$(owner /etc/asterisk/asterisk.conf)" = "asterisk:asterisk 660" ] \
+    && dpkg-statoverride --list /etc/asterisk/asterisk.conf | grep -q '^asterisk asterisk 0*660 ' \
+    && ok "F: then the earlier 664 override is replaced and asterisk.conf is asterisk:asterisk 660" \
+    || bad "F: asterisk.conf $(owner /etc/asterisk/asterisk.conf), override $(dpkg-statoverride --list /etc/asterisk/asterisk.conf)"
+
 # --- remove ---------------------------------------------------------------------------
 if apt-get remove -y -q tlania-asterisk > /tmp/t151-remove.log 2>&1; then ok "apt-get remove"; else bad "remove: $(tail -5 /tmp/t151-remove.log)"; fi
 systemctl is-active --quiet asterisk.service && bad "asterisk still running after remove" || ok "asterisk stopped by remove"
@@ -278,5 +301,26 @@ left=$(dpkg-statoverride --list | grep -E ' (/etc|/var/(lib|spool|log|cache))/as
 dpkg -l 'tlania-asterisk*' 2>/dev/null | grep -qE '^(ii|rc)' && bad "package records left" || ok "no package record left"
 echo "files left after purge (documented: user data, logs, astdb, the asterisk user):"
 find /etc/asterisk /var/lib/asterisk /var/spool/asterisk /var/log/asterisk -mindepth 1 2>/dev/null | sed 's/^/  /'
+
+# --- FX-85 H: install after the purge, a listed directory replaced by a symlink ------------
+# the purge keeps /var/lib/asterisk (0775 asterisk): the asterisk user replaces keys with a
+# symlink to a root-only directory before the next install
+cdir=/etc/tlania-cdir
+rm -rf "$cdir"; mkdir -m 0700 "$cdir"
+as_ast rm -rf /var/lib/asterisk/keys
+as_ast ln -s "$cdir" /var/lib/asterisk/keys
+if dpkg -i "$main" > /tmp/t151-fx85h.log 2>&1; then ok "H: install after the purge over a symlinked /var/lib/asterisk/keys"
+else bad "H: $(tail -3 /tmp/t151-fx85h.log)"; fi
+[ "$(owner "$cdir")" = "root:root 700" ] && ok "H: $cdir untouched (root:root 700)" || bad "H: $cdir is now $(owner "$cdir")"
+grep -q 'warning: /var/lib/asterisk/keys is a symlink' /tmp/t151-fx85h.log \
+    && ok "H: postinst warns about the symlinked keys" || bad "H: no warning in $(tail -3 /tmp/t151-fx85h.log)"
+[ -z "$(dpkg-statoverride --list /var/lib/asterisk/keys)" ] && ok "H: no override registered for the symlinked keys" \
+    || bad "H: override $(dpkg-statoverride --list /var/lib/asterisk/keys)"
+[ "$(owner /var/lib/asterisk/moh)" = "asterisk:asterisk 775" ] && ok "H: the other directories get their ownership" \
+    || bad "H: /var/lib/asterisk/moh $(owner /var/lib/asterisk/moh)"
+dpkg -P tlania-asterisk > /tmp/t151-fx85h-purge.log 2>&1 && ok "H: purge again" || bad "H: purge: $(tail -3 /tmp/t151-fx85h-purge.log)"
+rm -f /var/lib/asterisk/keys; rm -rf "$cdir"
+left=$(dpkg-statoverride --list | grep -E ' (/etc|/var/(lib|spool|log|cache))/asterisk' || true)
+[ -z "$left" ] && ok "H: no statoverride left" || bad "H: statoverrides left: $left"
 echo "deb_lifecycle_test: pass=$pass fail=$fail"
 [ $fail = 0 ]

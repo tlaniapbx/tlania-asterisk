@@ -1,3 +1,21 @@
+tlania-asterisk (24.0.0-11) trixie; urgency=medium
+
+  * postinst no longer chowns or chmods through a symlink the asterisk user
+    planted at a statoverride path (FX-85). Most of those paths sit in
+    directories asterisk can write (/etc/asterisk/asterisk.conf and
+    modules.conf; the subdirectories of /var/lib/asterisk, /var/log/asterisk
+    and /var/spool/asterisk), and `dpkg-statoverride --update` changed the
+    owner and mode of whatever the path pointed to: a root file or directory
+    became asterisk's. A path that is a symlink or not of the expected type
+    (directory, or regular file) is now skipped with a warning: no override is
+    added or replaced for it. The override is registered without --update
+    and postinst applies the owner and mode itself on a descriptor opened
+    with O_NOFOLLOW, after checking the type, so a swap after the check
+    changes nothing and a hard-linked file is refused. A clean install still
+    ends with the same owners and modes.
+
+ -- Evert Daniel Romero Garrido <taniapbx@gmail.com>  Mon, 23 Nov 2026 12:00:00 -0600
+
 tlania-asterisk (24.0.0-10) trixie; urgency=medium
 
   * /etc/asterisk/logger.conf is no longer a conffile (FX-74). tlaniaPBX

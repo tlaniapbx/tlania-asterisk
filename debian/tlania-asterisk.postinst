@@ -3,8 +3,9 @@
 set -e
 
 # Directories Asterisk writes to. The archive records root:root (Rules-Requires-Root: no),
-# so ownership comes from dpkg-statoverride, which dpkg also applies on every later unpack:
-# a running Asterisk keeps write access while an upgrade is unpacked (D46).
+# so ownership comes from dpkg-statoverride, which dpkg applies to every file it unpacks later
+# (an existing directory it leaves as it is): a running Asterisk keeps write access while an
+# upgrade is unpacked (D46).
 # /etc/asterisk holds secrets (the AMI secret in manager.conf, database credentials, PJSIP
 # passwords): no access for other users. Asterisk and the web interface (php-fpm pool) run as
 # asterisk; root helpers need no group.
@@ -44,12 +45,62 @@ earlier_default() {
     esac
 }
 
+# FX-85: what each path of the list must be: the two startup configs are files, the rest
+# directories
+expected_type() {
+    case "$1" in
+        /etc/asterisk/asterisk.conf|/etc/asterisk/modules.conf) echo f ;;
+        *) echo d ;;
+    esac
+}
+
+# set_owner MODE TYPE PATH UID GID: chown and chmod PATH, never through a symlink. Most paths
+# of the list sit in directories the asterisk user can write (/etc/asterisk, /var/lib/asterisk,
+# ...), so it can replace one with a symlink to a root file, or a hard link to one, at any time:
+# `dpkg-statoverride --update` (chown and chmod by name) would hand that file to asterisk.
+# The path is opened with O_NOFOLLOW (a symlink fails) and must be what the list says (a
+# directory, or a regular file with a single link); ownership and mode are then set on the
+# open descriptor, so a swap after the check changes nothing (perl-base is Essential).
+set_owner() {
+    perl -e '
+        use strict; use Fcntl qw(O_RDONLY O_NOFOLLOW O_NONBLOCK O_DIRECTORY S_ISDIR S_ISREG);
+        my ($mode, $type, $path, $uid, $gid) = @ARGV;
+        my $flags = O_RDONLY | O_NOFOLLOW | O_NONBLOCK | ($type eq "d" ? O_DIRECTORY : 0);
+        my @l = lstat($path) or die "missing\n";
+        die "not a directory or regular file\n" unless S_ISDIR($l[2]) || S_ISREG($l[2]);
+        sysopen(my $fh, $path, $flags) or die "cannot open it without following a link: $!\n";
+        my @s = stat($fh) or die "fstat: $!\n";
+        die "replaced while it was checked\n" unless $s[0] == $l[0] && $s[1] == $l[1];
+        die "not a directory\n" if $type eq "d" && !S_ISDIR($s[2]);
+        die "not a regular file\n" if $type eq "f" && !S_ISREG($s[2]);
+        die "a hard link (link count $s[3])\n" if $type eq "f" && $s[3] != 1;
+        chown($uid, $gid, $fh) or die "chown: $!\n";
+        chmod(oct($mode), $fh) or die "chmod: $!\n";
+    ' "$@"
+}
+
 case "$1" in
     configure)
         # The asterisk user must exist before the ownership below. dh_installsysusers
         # repeats this call further down, where it changes nothing.
         systemd-sysusers ${DPKG_ROOT:+--root="$DPKG_ROOT"} tlania-asterisk.conf
+        uid=$(awk -F: '$1 == "asterisk" { print $3 }' "${DPKG_ROOT:-}/etc/passwd")
+        gid=$(awk -F: '$1 == "asterisk" { print $3 }' "${DPKG_ROOT:-}/etc/group")
+        if [ -z "$uid" ] || [ -z "$gid" ]; then
+            echo "tlania-asterisk: no asterisk user or group in ${DPKG_ROOT:-}/etc/passwd, /etc/group" >&2
+            exit 1
+        fi
         statoverrides | while read -r mode path; do
+            full=${DPKG_ROOT:-}$path
+            type=$(expected_type "$path")
+            # FX-85: a symlink, or not the type dpkg unpacked there, is something the asterisk
+            # user put in place: no override is added or replaced for it and nothing is changed
+            # through it (dpkg-statoverride --update followed it)
+            if [ -L "$full" ] || { [ -e "$full" ] && ! { [ "$type" = d ] && [ -d "$full" ]; } \
+                    && ! { [ "$type" = f ] && [ -f "$full" ]; }; }; then
+                echo "tlania-asterisk: warning: $path is a symlink or not a $( [ "$type" = d ] && echo directory || echo file); its ownership is left alone" >&2
+                continue
+            fi
             # an override the administrator set is kept; our own earlier default is replaced
             if cur=$(dpkg-statoverride --list "$path" 2>/dev/null) && [ -n "$cur" ]; then
                 old=$(earlier_default "$path")
@@ -60,7 +111,13 @@ case "$1" in
                 fi
                 dpkg-statoverride --remove "$path"
             fi
-            dpkg-statoverride --update --add asterisk asterisk "$mode" "$path"
+            # Registered without --update: dpkg applies it to what it unpacks from now on; the
+            # first install (dpkg created these paths root:root before the override existed)
+            # and a replaced earlier default are applied here, without following links.
+            dpkg-statoverride --add asterisk asterisk "$mode" "$path"
+            if [ -e "$full" ] && ! err=$(set_owner "$mode" "$type" "$full" "$uid" "$gid" 2>&1); then
+                echo "tlania-asterisk: warning: ownership of $path left alone: $err" >&2
+            fi
         done
         # FX-74: logger.conf is no conffile (see preinst). The one preinst set aside while
         # the unpack ran comes back; on a system without one, the shipped default, 0660
