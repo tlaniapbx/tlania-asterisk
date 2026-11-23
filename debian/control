@@ -93,37 +93,6 @@ Description: Asterisk core sounds for Tlania - English, GSM format
  English core prompts of Asterisk (asterisk-core-sounds-en-gsm 1.6.1), the
  set the Tlania reference server installs.
 
-Package: tlania-asterisk-sounds-core-es
-Architecture: all
-Depends: tlania-asterisk, ${misc:Depends}
-Recommends: tlania-asterisk-sounds-extra-es
-Provides: asterisk-core-sounds-es,
-          asterisk-core-sounds-es-g722,
-          asterisk-core-sounds-es-gsm,
-          asterisk-prompt-es,
-          asterisk-prompt-es-mx,
-          asterisk-sounds-core-es-gsm
-Description: Asterisk core sounds for Tlania - Spanish (Mexico), voice of Tania
- Spanish (Mexico) core prompts of Asterisk 24 recorded with the voice of
- Tania, the Tlania VTuber mascot (APBX voice set 1.0.0, 598 prompts), in the
- GSM, G.711 u-law, G.711 a-law and G.722 formats. Spanish is the default
- language of a new Tlania system; this set replaces the upstream Spanish core
- sounds 1.6.1 shipped by earlier versions of this package.
-
-Package: tlania-asterisk-sounds-extra-es
-Architecture: all
-Depends: tlania-asterisk, ${misc:Depends}
-Breaks: tlania-asterisk-sounds-core-es (<< 24.0.0-6~)
-Replaces: tlania-asterisk-sounds-core-es (<< 24.0.0-6~)
-Provides: asterisk-extra-sounds-es,
-          asterisk-extra-sounds-es-g722,
-          asterisk-extra-sounds-es-gsm
-Description: Asterisk extra sounds for Tlania - Spanish (Mexico), voice of Tania
- Spanish (Mexico) extra prompts of Asterisk 24 (IVR phrases, home automation,
- weather and similar) recorded with the voice of Tania, the Tlania VTuber mascot
- (APBX voice set 1.0.0, 1344 prompts), in the GSM, G.711 u-law, G.711 a-law
- and G.722 formats. Upstream Asterisk publishes no Spanish extra set.
-
 Package: tlania-asterisk-moh
 Architecture: all
 Depends: tlania-asterisk, ${misc:Depends}

@@ -1,3 +1,17 @@
+tlania-asterisk (24.0.0-7) trixie; urgency=medium
+
+  * The Spanish sounds (the voice of Tania) move to their own source package,
+    tlania-sounds-es-mx (FX-29), which builds tlania-asterisk-sounds-core-es
+    and tlania-asterisk-sounds-extra-es with the same contents, Provides and
+    relations at version 24.0.0+1.0.0-1 (above 24.0.0-6, so apt upgrades
+    them). A new revision of this package no longer re-uploads 82 MB of
+    unchanged prompts. The eight "sounds-es-mx-*" component tarballs leave
+    this source package; sources/get-orig.sh no longer needs a GitHub token.
+  * tlania-asterisk keeps recommending tlania-asterisk-sounds-core-es, and
+    asterisk.conf keeps "defaultlanguage = es".
+
+ -- Evert Daniel Romero Garrido <taniapbx@gmail.com>  Sun, 22 Nov 2026 23:00:00 -0600
+
 tlania-asterisk (24.0.0-6) trixie; urgency=medium
 
   * Spanish sounds are now the es-MX voice prompts of Tania, the Tlania

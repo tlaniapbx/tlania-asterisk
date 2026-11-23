@@ -22,8 +22,13 @@ version=$(dpkg-deb -f "$main" Version)
 echo "tlania-asterisk $version"
 
 declare -A arch=( [tlania-asterisk]=amd64 [tlania-asterisk-dev]=amd64 [tlania-asterisk-odbc]=amd64
-    [tlania-asterisk-dahdi]=amd64 [tlania-asterisk-sounds-core-en]=all
-    [tlania-asterisk-sounds-core-es]=all [tlania-asterisk-sounds-extra-es]=all [tlania-asterisk-moh]=all )
+    [tlania-asterisk-dahdi]=amd64 [tlania-asterisk-sounds-core-en]=all [tlania-asterisk-moh]=all )
+# FX-29: the Spanish sets (voice of Tania) come from their own source package,
+# tlania-sounds-es-mx, since 24.0.0-7; this source no longer builds them
+for p in tlania-asterisk-sounds-core-es tlania-asterisk-sounds-extra-es; do
+    [ -n "$(deb_of "$p" all)" ] && bad "$p still built here (it belongs to tlania-sounds-es-mx)" \
+        || ok "$p not built here (tlania-sounds-es-mx)"
+done
 for p in "${!arch[@]}"; do
     d=$(deb_of "$p" "${arch[$p]}")
     if [ -n "$d" ]; then
@@ -53,7 +58,7 @@ for p in tlania-asterisk-dev tlania-asterisk-odbc tlania-asterisk-dahdi; do
     grep -qF "tlania-asterisk (= $version)" <<<"$(field "$p" Depends)" \
         && ok "$p Depends tlania-asterisk (= $version)" || bad "$p Depends: $(field "$p" Depends)"
 done
-for p in tlania-asterisk-sounds-core-en tlania-asterisk-sounds-core-es tlania-asterisk-sounds-extra-es tlania-asterisk-moh; do
+for p in tlania-asterisk-sounds-core-en tlania-asterisk-moh; do
     grep -qE '(^|, )tlania-asterisk( |,|$)' <<<"$(field "$p" Depends)" \
         && ok "$p Depends tlania-asterisk" || bad "$p Depends: $(field "$p" Depends)"
 done
@@ -119,44 +124,10 @@ fi
 
 # sounds and music on hold
 grep -qxF /var/lib/asterisk/sounds/en/hello-world.gsm "$(paths tlania-asterisk-sounds-core-en)" && ok "sounds-core-en ships en/hello-world.gsm" || bad "sounds-core-en content"
-# Spanish: the voice of Tania (APBX 1.0.0, T15.7), core and extra, four formats each
-for x in gsm ulaw alaw g722; do
-    for f in vm-intro hello-world digits/1 vm-login; do
-        grep -qxF "/var/lib/asterisk/sounds/es/$f.$x" "$(paths tlania-asterisk-sounds-core-es)" \
-            && ok "sounds-core-es ships es/$f.$x" || bad "sounds-core-es lacks es/$f.$x"
-    done
-    for f in 1-yes-2-no ha/alarm; do
-        grep -qxF "/var/lib/asterisk/sounds/es/$f.$x" "$(paths tlania-asterisk-sounds-extra-es)" \
-            && ok "sounds-extra-es ships es/$f.$x" || bad "sounds-extra-es lacks es/$f.$x"
-    done
-done
-# whole sets: 598 core and 1344 extra prompts in GSM (tones and silences have no other format)
-n=$(grep -c '^/var/lib/asterisk/sounds/es/.*\.gsm$' "$(paths tlania-asterisk-sounds-core-es)")
-[ "$n" = 598 ] && ok "sounds-core-es: 598 GSM prompts" || bad "sounds-core-es: $n GSM prompts"
-n=$(grep -c '^/var/lib/asterisk/sounds/es/.*\.gsm$' "$(paths tlania-asterisk-sounds-extra-es)")
-[ "$n" = 1344 ] && ok "sounds-extra-es: 1344 GSM prompts" || bad "sounds-extra-es: $n GSM prompts"
-grep -qE '\.(wav|sln16)$' <<<"$(cat "$(paths tlania-asterisk-sounds-core-es)" "$(paths tlania-asterisk-sounds-extra-es)")" \
-    && bad "Spanish sets ship wav or sln16 (left out)" || ok "Spanish sets ship no wav/sln16"
-grep -q 'asterisk-core-es-1\.6' "$(paths tlania-asterisk-sounds-core-es)" \
-    && bad "sounds-core-es still ships the upstream 1.6.1 set" || ok "no upstream 1.6.1 Spanish files left"
-comm -12 <(grep -v '/$' "$(paths tlania-asterisk-sounds-core-es)" | grep sounds/es/ | sort) \
-    <(grep sounds/es/ "$(paths tlania-asterisk-sounds-extra-es)" | sort) | grep -q . \
-    && bad "core-es and extra-es share files" || ok "core-es and extra-es share no file"
-desc=$(field tlania-asterisk-sounds-core-es Description; field tlania-asterisk-sounds-extra-es Description)
-[ "$(grep -c 'voice of Tania' <<<"$desc")" -ge 2 ] && ok "descriptions name the voice of Tania" || bad "descriptions: $desc"
-provides() { field "$1" Provides | tr -d ' ' | tr ',' '\n'; }
-for v in asterisk-core-sounds-es asterisk-core-sounds-es-gsm asterisk-core-sounds-es-g722 asterisk-sounds-core-es-gsm; do
-    provides tlania-asterisk-sounds-core-es | grep -qx "$v" && ok "sounds-core-es Provides $v" || bad "sounds-core-es lacks Provides $v"
-done
-for v in asterisk-extra-sounds-es asterisk-extra-sounds-es-gsm asterisk-extra-sounds-es-g722; do
-    provides tlania-asterisk-sounds-extra-es | grep -qx "$v" && ok "sounds-extra-es Provides $v" || bad "sounds-extra-es lacks Provides $v"
-done
-grep -qE '(^|, )tlania-asterisk-sounds-extra-es(,|$)' <<<"$(field tlania-asterisk-sounds-core-es Recommends)" \
-    && ok "sounds-core-es Recommends sounds-extra-es" || bad "sounds-core-es Recommends: $(field tlania-asterisk-sounds-core-es Recommends)"
-for f in Breaks Replaces; do
-    grep -qF 'tlania-asterisk-sounds-core-es (<< 24.0.0-6~)' <<<"$(field tlania-asterisk-sounds-extra-es $f)" \
-        && ok "sounds-extra-es $f the pre-Tania sounds-core-es" || bad "sounds-extra-es $f: $(field tlania-asterisk-sounds-extra-es $f)"
-done
+# FX-29: no package of this source ships Spanish prompts (tlania-sounds-es-mx does)
+grep -l '^/var/lib/asterisk/sounds/es/' "$tmp"/*.paths >/dev/null 2>&1 \
+    && bad "Spanish prompts in: $(grep -l '^/var/lib/asterisk/sounds/es/' "$tmp"/*.paths | xargs -n1 basename | xargs)" \
+    || ok "no Spanish prompts in this source's packages"
 # default language: asterisk.conf (conffile) sets Spanish
 if [ -n "$main" ]; then
     dpkg-deb --fsys-tarfile "$main" | tar -xO ./etc/asterisk/asterisk.conf > "$tmp/asterisk.conf"

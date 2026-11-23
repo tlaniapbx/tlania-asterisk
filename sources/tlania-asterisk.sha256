@@ -1,12 +1,4 @@
 ece42a75bc965180007c56b03f2fd1dc8484eb84fc4cddc090db0ee5d5da1af9  asterisk-24.0.0.tar.gz
 04b2eb1f0f01aa0ad1945b167171843448a51aa6b7c3e806496d434f13a112b7  pjproject-2.17.tar.bz2
 d79c3d2044d41da8f363c447dfccc140be86b4fcc41b1ca5a60a80da52f24f2d  asterisk-core-sounds-en-gsm-1.6.1.tar.gz
-e1e3a9fa3fb2abae0ee40ff4de13f2aa488494efa7c89e05841491e073f4cd3e  apbx-core-sounds-es-gsm-current.tar.gz
-3c119761d51f84df704135aac1e09c7421b362648cc89a5d275a34b0372f47a8  apbx-core-sounds-es-ulaw-current.tar.gz
-5f72f23c6822d4b9ebfcaadf83f16eef4a3f219b1d2e57f1f8ca5674862ef117  apbx-core-sounds-es-alaw-current.tar.gz
-cfa1be802442dec6bfcda44e82193de7f62f3a591b5aaa283467c6c04bb00aca  apbx-core-sounds-es-g722-current.tar.gz
-ca6553f7959db26c2f549b3159f7bb0ed99f619016db88bb6ec3b6cf1bf69e31  apbx-extra-sounds-es-gsm-current.tar.gz
-196c4189f62a266a2f8484dc07506bd5966148142ed6c4609c70064aae50b10f  apbx-extra-sounds-es-ulaw-current.tar.gz
-f71d395f37c219fa21e229eecb9b6d0feb7cfa80c3efdc41beda25d7a3683166  apbx-extra-sounds-es-alaw-current.tar.gz
-df51c0c1594ad2a5c956845a5c9dacd9df2ac69446f96441272b0443723d9f06  apbx-extra-sounds-es-g722-current.tar.gz
 449fb810d16502c3052fedf02f7e77b36206ac5a145f3dacf4177843a2fcb538  asterisk-moh-opsound-wav-2.03.tar.gz
