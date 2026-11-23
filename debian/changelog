@@ -1,3 +1,11 @@
+tlania-asterisk (24.0.0-9) trixie; urgency=medium
+
+  * Install the upstream changelog from ChangeLogs/ChangeLog-24.0.0.md as
+    changelog.gz and drop CHANGES.md from the docs: it is a symlink to a
+    file the package does not ship, so it was left dangling (FX-60).
+
+ -- Evert Daniel Romero Garrido <taniapbx@gmail.com>  Mon, 23 Nov 2026 00:36:00 -0600
+
 tlania-asterisk (24.0.0-8) trixie; urgency=medium
 
   * Maintainer is the official project identity (FX-51); Homepage, Vcs and

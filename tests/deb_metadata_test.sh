@@ -36,10 +36,12 @@ for p in "${!arch[@]}"; do
         [ "$(dpkg-deb -f "$d" Version)" = "$version" ] && ok "$p version $version" || bad "$p version differs"
         dpkg-deb -c "$d" | awk '{print $2"\t"$6}' | sed 's|\t\./|\t/|; s|/$||' > "$tmp/$p.list"
         cut -f2 "$tmp/$p.list" > "$tmp/$p.paths"
+        # symlinks: "<link>\t<target>" (FX-60)
+        dpkg-deb -c "$d" | awk '$1 ~ /^l/ && $7 == "->" {print $6"\t"$8}' | sed 's|^\./|/|' > "$tmp/$p.links"
         mkdir -p "$tmp/$p.ctl"; dpkg-deb -e "$d" "$tmp/$p.ctl"
     else
         bad "$p not built"
-        : > "$tmp/$p.list"; : > "$tmp/$p.paths"; mkdir -p "$tmp/$p.ctl"
+        : > "$tmp/$p.list"; : > "$tmp/$p.paths"; : > "$tmp/$p.links"; mkdir -p "$tmp/$p.ctl"
     fi
 done
 # path list of a package (a file, not a pipe: grep -q would SIGPIPE the writer under pipefail)
@@ -87,6 +89,19 @@ grep -qE '^/(var/)?run(/|$)' <<<"$all" && bad "ships /run or /var/run (tmpfiles.
 grep -qE '^/(usr/local|tftpboot|etc/init\.d)(/|$)' <<<"$all" && bad "path under /usr/local, /tftpboot or /etc/init.d (R9)" \
     || ok "nothing under /usr/local, /tftpboot, /etc/init.d (R9)"
 grep -qE '\.(a|la)$' <<<"$all" && bad "static archive or libtool file shipped" || ok "no .a/.la files"
+# FX-60: no symlink points to a path that none of these packages ships (CHANGES.md ->
+# ChangeLogs/ChangeLog-24.0.0.md was one: the upstream changelog is changelog.gz instead)
+dangling=$(cat "$tmp"/*.links | while IFS=$'\t' read -r l t; do
+    case $t in /*) r=$t ;; *) r=$(dirname "$l")/$t ;; esac
+    r=$(realpath -m -s "$r")
+    grep -qxF "$r" <<<"$all" || echo "$l -> $t"
+done | xargs)
+[ -z "$dangling" ] && ok "no dangling symlink in the packages ($(cat "$tmp"/*.links | wc -l) links)" \
+    || bad "dangling symlinks: $dangling"
+for p in "${!arch[@]}"; do
+    grep -qxF "/usr/share/doc/$p/changelog.gz" "$(paths "$p")" && ok "$p ships the upstream changelog as changelog.gz" \
+        || bad "$p lacks /usr/share/doc/$p/changelog.gz"
+done
 etc=$(grep '^/etc/asterisk/' "$(paths tlania-asterisk)" | sort | xargs)
 [ "$etc" = "/etc/asterisk/asterisk.conf /etc/asterisk/logger.conf /etc/asterisk/modules.conf" ] \
     && ok "/etc/asterisk holds only the startup configs" || bad "/etc/asterisk content: $etc"

@@ -140,6 +140,11 @@ override_dh_installsystemd:
 override_dh_installlogrotate:
 	dh_installlogrotate --name=asterisk
 
+# the upstream changelog of this release, by its real name: CHANGES.md is only a symlink to it
+# and, installed as a doc, left a dangling link (FX-60). Lands as changelog.gz in every package.
+override_dh_installchangelogs:
+	dh_installchangelogs ChangeLogs/ChangeLog-$(DEB_VERSION_UPSTREAM).md
+
 # keep the configuration samples as plain files, ready to copy (dh_compress -X only
 # matches file names, not directories)
 override_dh_compress:
