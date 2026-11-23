@@ -10,6 +10,13 @@ tlania-asterisk (24.0.0-10) trixie; urgency=medium
     so dpkg forgets the conffile, and postinst puts it back unchanged; the
     stale logger.conf.dpkg-new of earlier upgrades is removed, and so is the
     statoverride of logger.conf. Purge removes logger.conf as before.
+  * The maintainer scripts follow no symlink the asterisk user can plant in
+    /etc/asterisk or /run/asterisk (FX-74): postinst builds the default
+    logger.conf in a new root-only file under /etc and renames it into place,
+    preinst sets logger.conf aside in root-only /var/lib/tlania-asterisk
+    instead of a fixed name in /etc/asterisk (postinst and postrm
+    abort-install/abort-upgrade restore it from there), and the
+    restart-pending flag is written in /run and renamed into /run/asterisk.
 
  -- Evert Daniel Romero Garrido <taniapbx@gmail.com>  Mon, 23 Nov 2026 03:00:00 -0600
 

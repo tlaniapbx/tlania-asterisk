@@ -12,17 +12,26 @@ set -e
 # disk) and postinst configure puts it back; postrm abort-install/abort-upgrade does the same
 # if the unpack fails. dpkg-maintscript-helper rm_conffile is not used: it renames an edited
 # conffile, the symlink included, to logger.conf.dpkg-bak and Asterisk loses its logger.conf.
+# The asterisk user can write /etc/asterisk: nothing with a fixed name there is trusted or
+# followed. The file set aside goes to a directory only root can write (rename, which moves a
+# symlink as a symlink), and a stale copy there is replaced by what /etc/asterisk now holds.
 LOGGER=${DPKG_ROOT:-}/etc/asterisk/logger.conf
+KEEPDIR=${DPKG_ROOT:-}/var/lib/tlania-asterisk
+KEEP=$KEEPDIR/logger.conf.keep
 
 case "$1" in
     install|upgrade)
         if [ -n "${2:-}" ] && dpkg --compare-versions "$2" lt 24.0.0-10~; then
-            if { [ -e "$LOGGER" ] || [ -L "$LOGGER" ]; } \
-                    && ! { [ -e "$LOGGER.tlania-keep" ] || [ -L "$LOGGER.tlania-keep" ]; }; then
-                mv -f "$LOGGER" "$LOGGER.tlania-keep"
+            if [ -e "$LOGGER" ] || [ -L "$LOGGER" ]; then
+                mkdir -p "$KEEPDIR"
+                chown root:root "$KEEPDIR"
+                chmod 0700 "$KEEPDIR"
+                rm -rf "$KEEP"
+                mv -fT "$LOGGER" "$KEEP"
             fi
             # the shipped default that those upgrades left next to the symlink, never read
-            rm -f "$LOGGER.dpkg-new"
+            # (unlink: a symlink there is removed, not followed)
+            rm -f "$LOGGER.dpkg-new" || true
         fi
         ;;
     abort-upgrade)

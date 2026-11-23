@@ -65,18 +65,25 @@ case "$1" in
         # FX-74: logger.conf is no conffile (see preinst). The one preinst set aside while
         # the unpack ran comes back; on a system without one, the shipped default, 0660
         # asterisk:asterisk like the other startup configs. An existing one (the tlaniaPBX
-        # symlink, an edited file) is never touched.
+        # symlink, an edited file) is never touched. The asterisk user can write
+        # /etc/asterisk, so root follows nothing there: the default is built in a new file
+        # of its own under /etc (root-only, same file system) and renamed into place, which
+        # replaces whatever appeared at that name instead of writing through it.
         logger=${DPKG_ROOT:-}/etc/asterisk/logger.conf
+        keepdir=${DPKG_ROOT:-}/var/lib/tlania-asterisk
         if [ ! -e "$logger" ] && [ ! -L "$logger" ]; then
-            if [ -e "$logger.tlania-keep" ] || [ -L "$logger.tlania-keep" ]; then
-                mv -f "$logger.tlania-keep" "$logger"
+            if [ -e "$keepdir/logger.conf.keep" ] || [ -L "$keepdir/logger.conf.keep" ]; then
+                mv -fT "$keepdir/logger.conf.keep" "$logger"
             else
-                cp "${DPKG_ROOT:-}/usr/share/tlania-asterisk/logger.conf" "$logger.tlania-new"
-                chown asterisk:asterisk "$logger.tlania-new"
-                chmod 0660 "$logger.tlania-new"
-                mv -f "$logger.tlania-new" "$logger"
+                new=$(mktemp "${DPKG_ROOT:-}/etc/.tlania-asterisk-logger.XXXXXX")
+                cp "${DPKG_ROOT:-}/usr/share/tlania-asterisk/logger.conf" "$new"
+                chown asterisk:asterisk "$new"
+                chmod 0660 "$new"
+                mv -fT "$new" "$logger"
             fi
         fi
+        # a copy set aside next to a logger.conf that is back already: what is in place wins
+        rm -rf "$keepdir"
         # the override 24.0.0-9 and earlier set for it while it was a conffile: dpkg applies
         # an override to the paths it unpacks only, and chmod through the tlaniaPBX symlink
         # would change the module's file
@@ -88,8 +95,17 @@ case "$1" in
         # the web interface and the update tools; systemd removes /run/asterisk, and the
         # flag with it, whenever the service stops.
         if [ -n "$2" ] && [ -z "${DPKG_ROOT:-}" ] && [ -S /run/asterisk/asterisk.ctl ]; then
-            printf 'tlania-asterisk upgraded from %s; restart Asterisk to run the new version\n' "$2" \
-                > /run/asterisk/restart-pending
+            # /run/asterisk belongs to asterisk: written in root-only /run (same tmpfs) and
+            # renamed in, never through a symlink or a file planted there. Only a flag: if
+            # something in its way cannot be replaced (a directory), the upgrade goes on.
+            if flag=$(mktemp /run/.tlania-asterisk-restart.XXXXXX); then
+                if ! { printf 'tlania-asterisk upgraded from %s; restart Asterisk to run the new version\n' "$2" \
+                        > "$flag" && chmod 0644 "$flag" \
+                        && mv -fT "$flag" /run/asterisk/restart-pending; }; then
+                    rm -f "$flag"
+                    echo "tlania-asterisk: could not write /run/asterisk/restart-pending" >&2
+                fi
+            fi
         fi
         ;;
     abort-upgrade|abort-remove|abort-deconfigure|triggered)

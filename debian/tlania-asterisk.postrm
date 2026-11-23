@@ -1,8 +1,9 @@
 #!/bin/sh
 # postrm of tlania-asterisk (T15.1, R4): remove and upgrade keep everything; purge drops
-# only what this package created (statoverrides, the cache, logger.conf; dpkg removes the
-# conffiles and the tmpfiles.d snippet below removes /run/asterisk). Spool, recordings, voicemail, astdb,
-# logs and configuration written by other tools stay, and so does the asterisk user.
+# only what this package created (statoverrides, the cache, logger.conf,
+# /var/lib/tlania-asterisk; dpkg removes the conffiles and the tmpfiles.d snippet below removes
+# /run/asterisk). Spool, recordings, voicemail, astdb, logs and configuration written by other
+# tools stay, and so does the asterisk user.
 set -e
 
 # Same list as postinst (tests/deb_metadata_test.sh compares them).
@@ -42,21 +43,25 @@ case "$1" in
         done
         rm -rf "${DPKG_ROOT:-}/var/cache/asterisk"
         # FX-74: logger.conf is created by postinst (no conffile any more): it goes with the
-        # purge as the conffiles do (a symlink: only the link), and so does the override that
-        # 24.0.0-9 and earlier set for it
+        # purge as the conffiles do (a symlink: only the link; unlink never follows it),
+        # together with what preinst may have set aside in its root-only directory and the
+        # override that 24.0.0-9 and earlier set for it
         logger=${DPKG_ROOT:-}/etc/asterisk/logger.conf
-        rm -f "$logger" "$logger.tlania-keep" "$logger.tlania-new" "$logger.dpkg-new"
+        rm -f "$logger" "$logger.dpkg-new"
+        rm -rf "${DPKG_ROOT:-}/var/lib/tlania-asterisk"
         if dpkg-statoverride --list /etc/asterisk/logger.conf 2>/dev/null \
                 | grep -qE '^asterisk asterisk 0*66[04] /etc/asterisk/logger.conf$'; then
             dpkg-statoverride --remove /etc/asterisk/logger.conf
         fi
         ;;
     abort-install|abort-upgrade)
-        # FX-74: the unpack failed: the logger.conf preinst set aside comes back
+        # FX-74: the unpack failed: the logger.conf preinst set aside in its root-only
+        # directory comes back (rename: a symlink stays a symlink)
         logger=${DPKG_ROOT:-}/etc/asterisk/logger.conf
-        if { [ -e "$logger.tlania-keep" ] || [ -L "$logger.tlania-keep" ]; } \
-                && [ ! -e "$logger" ] && [ ! -L "$logger" ]; then
-            mv -f "$logger.tlania-keep" "$logger"
+        keep=${DPKG_ROOT:-}/var/lib/tlania-asterisk/logger.conf.keep
+        if { [ -e "$keep" ] || [ -L "$keep" ]; } && [ ! -e "$logger" ] && [ ! -L "$logger" ]; then
+            mv -fT "$keep" "$logger"
+            rmdir "${DPKG_ROOT:-}/var/lib/tlania-asterisk" 2>/dev/null || true
         fi
         ;;
     remove|upgrade|failed-upgrade|disappear)

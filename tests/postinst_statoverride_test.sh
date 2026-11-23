@@ -48,6 +48,7 @@ script() { # preinst|postrm <args>: the other maintainer scripts, same stubs
     PATH="$tmp/bin:$PATH" sh "$here/../debian/tlania-asterisk.$s" "$@" > "$tmp/out" 2>&1
 }
 L=$root/etc/asterisk/logger.conf
+K=$root/var/lib/tlania-asterisk/logger.conf.keep
 mode_of() { awk -v p="$1" '$4 == p { print $1, $2, $3 }' "$SO"; }
 export SO=$tmp/so
 
@@ -88,7 +89,7 @@ run 24.0.0-4
 # --- FX-74: logger.conf ------------------------------------------------------------------------
 # fresh install (first run above): the shipped default, 0660, chowned to asterisk
 [ -f "$L" ] && cmp -s "$L" "$root/usr/share/tlania-asterisk/logger.conf" && [ "$(stat -c %a "$L")" = 660 ] \
-    && grep -qx "asterisk:asterisk $L.tlania-new" "$CHOWNS" \
+    && grep -qx "asterisk:asterisk $root/etc/.tlania-asterisk-logger.[A-Za-z0-9]*" "$CHOWNS" \
     && ok "install: /etc/asterisk/logger.conf is the shipped default, 0660 asterisk:asterisk" || bad "install: logger.conf $(ls -l "$L" 2>&1)"
 # upgrade from 24.0.0-4 (override 664 of the conffile era): that override goes, the file stays
 [ -z "$(mode_of /etc/asterisk/logger.conf)" ] || bad "upgrade: override of logger.conf left: $(mode_of /etc/asterisk/logger.conf)"
@@ -110,21 +111,46 @@ run 24.0.0-10
 # postinst puts the very symlink back
 echo default > "$L.dpkg-new"
 script preinst upgrade 24.0.0-9
-[ ! -e "$L" ] && [ ! -L "$L" ] && [ -L "$L.tlania-keep" ] && [ ! -e "$L.dpkg-new" ] \
-    && ok "preinst upgrade 24.0.0-9: logger.conf set aside (dpkg forgets the conffile), stale .dpkg-new removed" \
-    || bad "preinst: $(ls -la "$root/etc/asterisk")"
+[ ! -e "$L" ] && [ ! -L "$L" ] && [ -L "$K" ] && [ ! -e "$L.dpkg-new" ] \
+    && [ "$(stat -c %a "$root/var/lib/tlania-asterisk")" = 700 ] \
+    && ok "preinst upgrade 24.0.0-9: logger.conf set aside in root-only /var/lib/tlania-asterisk (dpkg forgets the conffile), stale .dpkg-new removed" \
+    || bad "preinst: $(ls -la "$root/etc/asterisk" "$root/var/lib/tlania-asterisk" 2>&1)"
 run 24.0.0-9
-[ -L "$L" ] && [ "$(readlink "$L")" = "$root/mod/logger.conf" ] && [ ! -e "$L.tlania-keep" ] && [ ! -L "$L.tlania-keep" ] \
+[ -L "$L" ] && [ "$(readlink "$L")" = "$root/mod/logger.conf" ] && [ ! -e "$root/var/lib/tlania-asterisk" ] \
     && ok "postinst configure 24.0.0-9: the same symlink is back" || bad "postinst: $(ls -la "$root/etc/asterisk")"
 # an edited regular file, unpack failed: postrm abort-upgrade puts it back
 rm -f "$L"; echo edited > "$L"
 script preinst upgrade 24.0.0-8
 script postrm abort-upgrade 24.0.0-8
-[ "$(cat "$L" 2>/dev/null)" = edited ] && [ ! -e "$L.tlania-keep" ] && ok "postrm abort-upgrade restores the edited logger.conf" \
+[ "$(cat "$L" 2>/dev/null)" = edited ] && [ ! -e "$K" ] && ok "postrm abort-upgrade restores the edited logger.conf" \
     || bad "abort-upgrade: $(ls -la "$root/etc/asterisk")"
 # an upgrade from 24.0.0-10 on does not move it
 script preinst upgrade 24.0.0-10
 [ "$(cat "$L" 2>/dev/null)" = edited ] && ok "preinst upgrade from 24.0.0-10 leaves logger.conf alone" || bad "moved from -10"
+# the asterisk user writes /etc/asterisk: symlinks planted there at fixed names never lead a
+# root write elsewhere (FX-74 verifier blocker: cp/chown/chmod followed logger.conf.tlania-new)
+canary=$root/canary; echo 'root only' > "$canary"; chmod 0600 "$canary"
+canary_ok() { [ "$(cat "$canary")" = 'root only' ] && [ "$(stat -c %a "$canary")" = 600 ] \
+    && ! grep -q "$canary\|tlania-new\|tlania-keep" "$CHOWNS"; }
+rm -f "$L"; ln -s "$canary" "$L.tlania-new"; ln -s "$canary" "$L.tlania-keep"; : > "$CHOWNS"
+run 24.0.0-10
+canary_ok && [ -f "$L" ] && [ ! -L "$L" ] && cmp -s "$L" "$root/usr/share/tlania-asterisk/logger.conf" \
+    && ok "configure with planted .tlania-new/.tlania-keep symlinks: the target is untouched, logger.conf is the shipped default" \
+    || bad "planted symlinks: canary '$(cat "$canary")' $(stat -c %a "$canary"), chowns $(xargs < "$CHOWNS"), $(ls -l "$L" 2>&1)"
+[ -n "$(find "$root/etc" -maxdepth 1 -name '.tlania-asterisk-logger.*')" ] && bad "temporary logger file left in /etc" || ok "no temporary logger file left in /etc"
+# upgrade from 24.0.0-9 with a planted .tlania-keep: logger.conf is set aside all the same
+echo edited > "$L"
+script preinst upgrade 24.0.0-9
+[ ! -e "$L" ] && [ "$(cat "$K" 2>/dev/null)" = edited ] && canary_ok \
+    && ok "preinst upgrade 24.0.0-9 with a planted .tlania-keep still sets logger.conf aside" || bad "planted keep: $(ls -la "$root/etc/asterisk")"
+run 24.0.0-9
+[ "$(cat "$L" 2>/dev/null)" = edited ] && [ ! -L "$L" ] && canary_ok \
+    && ok "postinst restores the file preinst set aside, not the planted symlink" || bad "restore: $(ls -l "$L" 2>&1)"
+# a stale copy in the keep directory is replaced by what /etc/asterisk holds now
+script preinst upgrade 24.0.0-9; echo newer > "$L"; run 24.0.0-9
+[ "$(cat "$L")" = newer ] && [ ! -e "$root/var/lib/tlania-asterisk" ] && ok "configure: logger.conf in place wins over a stale set-aside copy" \
+    || bad "stale keep: $(cat "$L") $(ls -la "$root/var/lib/tlania-asterisk" 2>&1)"
+rm -f "$L.tlania-new" "$L.tlania-keep"
 # purge removes it (the symlink: only the link)
 rm -f "$L"; ln -s "$root/mod/logger.conf" "$L"
 script postrm purge
