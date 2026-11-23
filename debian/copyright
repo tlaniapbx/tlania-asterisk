@@ -18,11 +18,11 @@ Comment: Orig tarballs (unchanged upstream bytes, SHA-256 in sources/tlania-aste
 Files: *
 Copyright: 1999-2025 Sangoma Technologies Corporation and others
  1999-2006 Digium, Inc. and Mark Spencer
-License: GPL-2-with-exceptions
+License: GPL-2.0-only with Asterisk-linking-protocols exception
 
 Files: codecs/gsm/*
 Copyright: 1992-1994 Jutta Degener and Carsten Bormann, Technische Universitaet Berlin
-License: GSM
+License: TU-Berlin-1.0
  Any use of this software is permitted provided that this notice is not
  removed and that neither the authors nor the Technische Universitaet Berlin
  are deemed to have made any representations as to the suitability of this
@@ -31,12 +31,12 @@ License: GSM
 
 Files: codecs/ilbc/*
 Copyright: 2011 The WebRTC project authors
-License: BSD-3-clause
+License: BSD-3-Clause
 
 Files: pjproject/*
 Copyright: 2008-2025 Teluu Inc. (http://www.teluu.com)
  2003-2008 Benny Prijono <benny@prijono.org>
-License: GPL-2+
+License: GPL-2.0-or-later
 
 Files: sounds-en/*
 Copyright: Sangoma Technologies Corporation (Digium, Inc.); voices named in the
@@ -51,9 +51,9 @@ Files: debian/*
 Copyright: 2026 Evert Daniel Romero Garrido
 Comment: Packaging of the Tlania distribution, which derives from Issabel (Issabel
  Foundation and contributors), itself derived from Elastix (PaloSanto Solutions S.A.).
-License: GPL-2
+License: GPL-2.0-only
 
-License: GPL-2-with-exceptions
+License: GPL-2.0-only with Asterisk-linking-protocols exception
  This program is free software; you can redistribute it and/or modify it under the
  terms of the GNU General Public License version 2 as published by the Free Software
  Foundation.
@@ -74,7 +74,7 @@ License: GPL-2-with-exceptions
  On Debian systems, the complete text of the GNU General Public License version 2 can
  be found in /usr/share/common-licenses/GPL-2.
 
-License: GPL-2
+License: GPL-2.0-only
  This program is free software; you can redistribute it and/or modify it under the
  terms of the GNU General Public License version 2 as published by the Free Software
  Foundation.
@@ -82,7 +82,7 @@ License: GPL-2
  On Debian systems, the complete text of the GNU General Public License version 2 can
  be found in /usr/share/common-licenses/GPL-2.
 
-License: GPL-2+
+License: GPL-2.0-or-later
  This program is free software; you can redistribute it and/or modify it under the
  terms of the GNU General Public License as published by the Free Software Foundation;
  either version 2 of the License, or (at your option) any later version.
@@ -90,7 +90,7 @@ License: GPL-2+
  On Debian systems, the complete text of the GNU General Public License version 2 can
  be found in /usr/share/common-licenses/GPL-2.
 
-License: BSD-3-clause
+License: BSD-3-Clause
  Redistribution and use in source and binary forms, with or without modification, are
  permitted provided that the following conditions are met:
  .
