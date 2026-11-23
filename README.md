@@ -68,6 +68,8 @@ web ([tlaniaPBX](https://github.com/tlaniapbx/tlaniaPBX)), los módulos (reporte
 telefonía, las voces de Tania y la distribución completa con su instalador y su manual
 ([tlania-distro](https://github.com/tlaniapbx/tlania-distro)).
 
+**Para desarrolladores:** la guía para contribuir está en [CONTRIBUTING.md](CONTRIBUTING.md).
+
 Licencia
 ----
 
