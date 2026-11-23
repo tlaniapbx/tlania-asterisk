@@ -1,7 +1,7 @@
 #!/bin/sh
 # postrm of tlania-asterisk (T15.1, R4): remove and upgrade keep everything; purge drops
-# only what this package created (statoverrides, the cache; dpkg removes the conffiles and
-# the tmpfiles.d snippet below removes /run/asterisk). Spool, recordings, voicemail, astdb,
+# only what this package created (statoverrides, the cache, logger.conf; dpkg removes the
+# conffiles and the tmpfiles.d snippet below removes /run/asterisk). Spool, recordings, voicemail, astdb,
 # logs and configuration written by other tools stay, and so does the asterisk user.
 set -e
 
@@ -10,7 +10,6 @@ statoverride_paths() {
     cat <<'LIST'
 /etc/asterisk
 /etc/asterisk/asterisk.conf
-/etc/asterisk/logger.conf
 /etc/asterisk/modules.conf
 /var/cache/asterisk
 /var/lib/asterisk
@@ -42,8 +41,25 @@ case "$1" in
             fi
         done
         rm -rf "${DPKG_ROOT:-}/var/cache/asterisk"
+        # FX-74: logger.conf is created by postinst (no conffile any more): it goes with the
+        # purge as the conffiles do (a symlink: only the link), and so does the override that
+        # 24.0.0-9 and earlier set for it
+        logger=${DPKG_ROOT:-}/etc/asterisk/logger.conf
+        rm -f "$logger" "$logger.tlania-keep" "$logger.tlania-new" "$logger.dpkg-new"
+        if dpkg-statoverride --list /etc/asterisk/logger.conf 2>/dev/null \
+                | grep -qE '^asterisk asterisk 0*66[04] /etc/asterisk/logger.conf$'; then
+            dpkg-statoverride --remove /etc/asterisk/logger.conf
+        fi
         ;;
-    remove|upgrade|failed-upgrade|abort-install|abort-upgrade|disappear)
+    abort-install|abort-upgrade)
+        # FX-74: the unpack failed: the logger.conf preinst set aside comes back
+        logger=${DPKG_ROOT:-}/etc/asterisk/logger.conf
+        if { [ -e "$logger.tlania-keep" ] || [ -L "$logger.tlania-keep" ]; } \
+                && [ ! -e "$logger" ] && [ ! -L "$logger" ]; then
+            mv -f "$logger.tlania-keep" "$logger"
+        fi
+        ;;
+    remove|upgrade|failed-upgrade|disappear)
         ;;
     *)
         echo "postrm called with unknown argument '$1'" >&2

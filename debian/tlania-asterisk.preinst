@@ -1,0 +1,38 @@
+#!/bin/sh
+# preinst of tlania-asterisk (FX-74)
+set -e
+
+# Up to 24.0.0-9, /etc/asterisk/logger.conf was a conffile. tlaniaPBX (install_amp, logfiles
+# module) replaces it with a symlink into its module directory, and dpkg then left
+# logger.conf.dpkg-new behind on every upgrade. Since 24.0.0-10 the package ships the default in
+# /usr/share/tlania-asterisk and postinst copies it when /etc/asterisk/logger.conf is missing.
+# For dpkg to forget the old conffile without touching what the system has there (the PBX
+# symlink, or a file the administrator edited), that logger.conf steps aside while the new
+# version is unpacked (dpkg drops a conffile the new version does not ship when it is not on
+# disk) and postinst configure puts it back; postrm abort-install/abort-upgrade does the same
+# if the unpack fails. dpkg-maintscript-helper rm_conffile is not used: it renames an edited
+# conffile, the symlink included, to logger.conf.dpkg-bak and Asterisk loses its logger.conf.
+LOGGER=${DPKG_ROOT:-}/etc/asterisk/logger.conf
+
+case "$1" in
+    install|upgrade)
+        if [ -n "${2:-}" ] && dpkg --compare-versions "$2" lt 24.0.0-10~; then
+            if { [ -e "$LOGGER" ] || [ -L "$LOGGER" ]; } \
+                    && ! { [ -e "$LOGGER.tlania-keep" ] || [ -L "$LOGGER.tlania-keep" ]; }; then
+                mv -f "$LOGGER" "$LOGGER.tlania-keep"
+            fi
+            # the shipped default that those upgrades left next to the symlink, never read
+            rm -f "$LOGGER.dpkg-new"
+        fi
+        ;;
+    abort-upgrade)
+        ;;
+    *)
+        echo "preinst called with unknown argument '$1'" >&2
+        exit 1
+        ;;
+esac
+
+#DEBHELPER#
+
+exit 0

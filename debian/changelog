@@ -1,3 +1,18 @@
+tlania-asterisk (24.0.0-10) trixie; urgency=medium
+
+  * /etc/asterisk/logger.conf is no longer a conffile (FX-74). tlaniaPBX
+    (install_amp, logfiles module) replaces it with a symlink into its module
+    directory, and dpkg then left logger.conf.dpkg-new on every upgrade. The
+    default now ships as /usr/share/tlania-asterisk/logger.conf and postinst
+    copies it (0660 asterisk:asterisk) only when /etc/asterisk/logger.conf is
+    missing. On the upgrade from 24.0.0-9 or earlier, preinst sets the current
+    logger.conf (symlink or edited file) aside while the new version unpacks,
+    so dpkg forgets the conffile, and postinst puts it back unchanged; the
+    stale logger.conf.dpkg-new of earlier upgrades is removed, and so is the
+    statoverride of logger.conf. Purge removes logger.conf as before.
+
+ -- Evert Daniel Romero Garrido <taniapbx@gmail.com>  Mon, 23 Nov 2026 03:00:00 -0600
+
 tlania-asterisk (24.0.0-9) trixie; urgency=medium
 
   * Install the upstream changelog from ChangeLogs/ChangeLog-24.0.0.md as

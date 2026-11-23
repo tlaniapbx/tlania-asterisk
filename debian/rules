@@ -21,8 +21,10 @@ PJPROJECT_VERSION := $(shell sed -n 's/^PJPROJECT_VERSION=//p' third-party/versi
 EXTERNALS_CACHE := $(CURDIR)/debian/externals-cache
 TMP := $(CURDIR)/debian/tmp
 DOCDIR := /usr/share/doc/tlania-asterisk
-# configuration files shipped in /etc/asterisk so that Asterisk starts on a fresh system;
-# every other sample goes to $(DOCDIR)/samples (tlaniaPBX install_amp writes the real ones)
+# configuration files Asterisk needs to start on a fresh system: asterisk.conf and modules.conf
+# are conffiles in /etc/asterisk; logger.conf goes to /usr/share/tlania-asterisk and postinst
+# copies it when missing (FX-74, below). Every other sample goes to $(DOCDIR)/samples
+# (tlaniaPBX install_amp writes the real ones)
 STARTUP_CONFIGS := asterisk.conf modules.conf logger.conf
 # modules split into their own packages; the build fails if another module links the
 # same libraries (see override_dh_install)
@@ -86,6 +88,11 @@ override_dh_auto_install:
 	        *) mv "$$f" $(TMP)$(DOCDIR)/samples/ ;; \
 	    esac; \
 	done
+	# FX-74: logger.conf is not a conffile. tlaniaPBX (install_amp, logfiles module) replaces
+	# it with a symlink into its module directory, and dpkg then left logger.conf.dpkg-new on
+	# every upgrade. The default is kept here; postinst puts it in /etc/asterisk when missing.
+	install -D -m 0644 $(TMP)/etc/asterisk/logger.conf $(TMP)/usr/share/tlania-asterisk/logger.conf
+	rm $(TMP)/etc/asterisk/logger.conf
 	# Spanish (the voice of Tania) is the default language of a new system (T15.7);
 	# tlania-change-language rewrites this line when another language is chosen
 	sed -i 's/^;defaultlanguage = en /defaultlanguage = es /' $(TMP)/etc/asterisk/asterisk.conf

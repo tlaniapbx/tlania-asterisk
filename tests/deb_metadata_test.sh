@@ -77,7 +77,7 @@ for p in /usr/sbin/asterisk /usr/sbin/rasterisk $moddir/chan_pjsip.so $moddir/re
          /usr/lib/libasteriskpj.so.2 /usr/lib/libasteriskssl.so.1 \
          /usr/lib/systemd/system/asterisk.service /usr/lib/sysusers.d/tlania-asterisk.conf \
          /usr/lib/tmpfiles.d/tlania-asterisk.conf /etc/logrotate.d/asterisk \
-         /etc/asterisk/asterisk.conf /etc/asterisk/modules.conf /etc/asterisk/logger.conf \
+         /etc/asterisk/asterisk.conf /etc/asterisk/modules.conf /usr/share/tlania-asterisk/logger.conf \
          /var/lib/asterisk /var/spool/asterisk /var/log/asterisk /var/cache/asterisk \
          /usr/share/doc/tlania-asterisk/samples/pjsip.conf; do
     grep -qxF "$p" "$(paths tlania-asterisk)" && ok "ships $p" || bad "missing $p"
@@ -103,11 +103,14 @@ for p in "${!arch[@]}"; do
         || bad "$p lacks /usr/share/doc/$p/changelog.gz"
 done
 etc=$(grep '^/etc/asterisk/' "$(paths tlania-asterisk)" | sort | xargs)
-[ "$etc" = "/etc/asterisk/asterisk.conf /etc/asterisk/logger.conf /etc/asterisk/modules.conf" ] \
-    && ok "/etc/asterisk holds only the startup configs" || bad "/etc/asterisk content: $etc"
+# FX-74: logger.conf is the PBX's (tlaniaPBX links it to its logfiles module): no conffile, or
+# dpkg leaves logger.conf.dpkg-new next to that symlink on every upgrade; postinst copies the
+# default from /usr/share/tlania-asterisk when /etc/asterisk/logger.conf is missing
+[ "$etc" = "/etc/asterisk/asterisk.conf /etc/asterisk/modules.conf" ] \
+    && ok "/etc/asterisk holds only the startup configs asterisk.conf and modules.conf" || bad "/etc/asterisk content: $etc"
 [ "$(sort "$tmp/tlania-asterisk.ctl/conffiles" 2>/dev/null | xargs)" = \
-  "/etc/asterisk/asterisk.conf /etc/asterisk/logger.conf /etc/asterisk/modules.conf /etc/logrotate.d/asterisk" ] \
-    && ok "conffiles = the three startup configs + logrotate" || bad "conffiles: $(xargs < "$tmp/tlania-asterisk.ctl/conffiles")"
+  "/etc/asterisk/asterisk.conf /etc/asterisk/modules.conf /etc/logrotate.d/asterisk" ] \
+    && ok "conffiles = asterisk.conf, modules.conf + logrotate (logger.conf is none, FX-74)" || bad "conffiles: $(xargs < "$tmp/tlania-asterisk.ctl/conffiles")"
 grep -qxF /var/spool/asterisk/voicemail/default && bad "ships the demo mailbox" "$(paths tlania-asterisk)" || ok "no demo mailbox"
 # owners in the archive are root (Rules-Requires-Root: no, R7); asterisk ownership comes from postinst
 grep -qv '^root/root' "$tmp/tlania-asterisk.list" && bad "non-root owner recorded in the archive" || ok "archive owners all root/root (R7)"

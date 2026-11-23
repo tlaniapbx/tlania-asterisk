@@ -13,7 +13,6 @@ statoverrides() {
     cat <<'LIST'
 0770 /etc/asterisk
 0660 /etc/asterisk/asterisk.conf
-0660 /etc/asterisk/logger.conf
 0660 /etc/asterisk/modules.conf
 0775 /var/cache/asterisk
 0775 /var/lib/asterisk
@@ -41,7 +40,7 @@ LIST
 earlier_default() {
     case "$1" in
         /etc/asterisk) echo 775 ;;
-        /etc/asterisk/asterisk.conf|/etc/asterisk/logger.conf|/etc/asterisk/modules.conf) echo 664 ;;
+        /etc/asterisk/asterisk.conf|/etc/asterisk/modules.conf) echo 664 ;;
     esac
 }
 
@@ -63,6 +62,28 @@ case "$1" in
             fi
             dpkg-statoverride --update --add asterisk asterisk "$mode" "$path"
         done
+        # FX-74: logger.conf is no conffile (see preinst). The one preinst set aside while
+        # the unpack ran comes back; on a system without one, the shipped default, 0660
+        # asterisk:asterisk like the other startup configs. An existing one (the tlaniaPBX
+        # symlink, an edited file) is never touched.
+        logger=${DPKG_ROOT:-}/etc/asterisk/logger.conf
+        if [ ! -e "$logger" ] && [ ! -L "$logger" ]; then
+            if [ -e "$logger.tlania-keep" ] || [ -L "$logger.tlania-keep" ]; then
+                mv -f "$logger.tlania-keep" "$logger"
+            else
+                cp "${DPKG_ROOT:-}/usr/share/tlania-asterisk/logger.conf" "$logger.tlania-new"
+                chown asterisk:asterisk "$logger.tlania-new"
+                chmod 0660 "$logger.tlania-new"
+                mv -f "$logger.tlania-new" "$logger"
+            fi
+        fi
+        # the override 24.0.0-9 and earlier set for it while it was a conffile: dpkg applies
+        # an override to the paths it unpacks only, and chmod through the tlaniaPBX symlink
+        # would change the module's file
+        if dpkg-statoverride --list /etc/asterisk/logger.conf 2>/dev/null \
+                | grep -qE '^asterisk asterisk 0*66[04] /etc/asterisk/logger.conf$'; then
+            dpkg-statoverride --remove /etc/asterisk/logger.conf
+        fi
         # D46: an upgrade never stops or restarts a running Asterisk. Leave a flag for
         # the web interface and the update tools; systemd removes /run/asterisk, and the
         # flag with it, whenever the service stops.

@@ -13,9 +13,14 @@
 # - an upgrade (same version reinstalled with dpkg -i, the upgrade code path) neither
 #   stops nor restarts Asterisk and leaves /run/asterisk/restart-pending (D46), which
 #   the next restart removes;
-# - remove stops the unit and keeps configuration and data; purge removes the three
-#   conffiles, the logrotate file, /var/cache/asterisk, /run/asterisk and the
-#   statoverrides, and keeps voicemail, recordings, astdb, logs and user configuration.
+# - FX-74: after tlaniaPBX replaces /etc/asterisk/logger.conf with a symlink into its
+#   logfiles module (install_amp), an upgrade leaves no logger.conf.dpkg-new and keeps the
+#   symlink; logger.conf is no conffile. With TLANIA_OLD_DEB=<a tlania-asterisk .deb of
+#   24.0.0-9 or earlier> the upgrade also runs from that version, where it was a conffile:
+#   the stale .dpkg-new goes, the symlink stays and dpkg forgets the conffile;
+# - remove stops the unit and keeps configuration and data; purge removes the two
+#   conffiles and logger.conf, the logrotate file, /var/cache/asterisk, /run/asterisk and
+#   the statoverrides, and keeps voicemail, recordings, astdb, logs and user configuration.
 set -uo pipefail
 dir=${1:-${TLANIA_DEB_DIR:-}}
 [ -n "$dir" ] && [ -d "$dir" ] || { echo "FAIL: TLANIA_DEB_DIR is not set or not a directory"; exit 1; }
@@ -103,6 +108,41 @@ asterisk -rx 'database put tlania t151 1' >/dev/null 2>&1
 [ -s /var/lib/asterisk/astdb.sqlite3 ] && ok "astdb.sqlite3 written by Asterisk" || bad "no astdb.sqlite3"
 asterisk -rx 'logger rotate' >/dev/null 2>&1
 
+# --- FX-74: logger.conf replaced by the tlaniaPBX symlink, then upgrades ----------------
+pbxlog=/var/www/html/admin/modules/logfiles/etc/logger.conf
+install -D -m 0644 /etc/asterisk/logger.conf "$pbxlog"
+echo '; tlaniaPBX logfiles module' >> "$pbxlog"
+pbx_symlink() { # what retrieve_conf does: the regular file to backup/, a symlink in its place
+    if [ ! -L /etc/asterisk/logger.conf ]; then
+        install -d -o asterisk -g asterisk /etc/asterisk/backup
+        mv /etc/asterisk/logger.conf "/etc/asterisk/backup/logger.conf.bk.$(date +%s)"
+        ln -s "$pbxlog" /etc/asterisk/logger.conf
+        chown -h asterisk:asterisk /etc/asterisk/logger.conf
+    fi
+}
+logger_checks() { # label
+    [ ! -e /etc/asterisk/logger.conf.dpkg-new ] && ok "$1: no /etc/asterisk/logger.conf.dpkg-new" \
+        || bad "$1: /etc/asterisk/logger.conf.dpkg-new left"
+    [ -L /etc/asterisk/logger.conf ] && [ "$(readlink /etc/asterisk/logger.conf)" = "$pbxlog" ] \
+        && ok "$1: logger.conf is still the tlaniaPBX symlink" || bad "$1: logger.conf $(ls -l /etc/asterisk/logger.conf 2>&1)"
+    dpkg-query -W -f='${Conffiles}\n' tlania-asterisk | grep -q ' /etc/asterisk/logger.conf ' \
+        && bad "$1: logger.conf still a conffile of tlania-asterisk" || ok "$1: logger.conf is no conffile"
+    ls /etc/asterisk/logger.conf.* 2>/dev/null | grep -q . && bad "$1: leftovers $(ls /etc/asterisk/logger.conf.* | xargs)" \
+        || ok "$1: no logger.conf.* leftover in /etc/asterisk"
+}
+if [ -n "${TLANIA_OLD_DEB:-}" ]; then
+    if dpkg -i "$TLANIA_OLD_DEB" > /tmp/t151-old.log 2>&1; then ok "installed the earlier $(basename "$TLANIA_OLD_DEB")"
+    else bad "dpkg -i $TLANIA_OLD_DEB: $(tail -5 /tmp/t151-old.log)"; fi
+    pbx_symlink
+    # the upgrades before FX-74 left this next to the symlink (the B6 seam)
+    cp "$pbxlog" /etc/asterisk/logger.conf.dpkg-new
+    if dpkg -i "$main" > /tmp/t151-from-old.log 2>&1; then ok "upgrade from the earlier version"
+    else bad "upgrade from $TLANIA_OLD_DEB: $(tail -5 /tmp/t151-from-old.log)"; fi
+    logger_checks "upgrade from the conffile version"
+    systemctl restart asterisk.service && wait_booted
+fi
+pbx_symlink
+
 # --- upgrade (D46) --------------------------------------------------------------------
 before=$(pid)
 if dpkg -i "$main" > /tmp/t151-upgrade.log 2>&1; then ok "dpkg -i over the installed version (upgrade path)"; else bad "upgrade: $(tail -5 /tmp/t151-upgrade.log)"; fi
@@ -112,6 +152,7 @@ after=$(pid)
 [ -f /run/asterisk/restart-pending ] && ok "restart-pending flag: $(cat /run/asterisk/restart-pending)" || bad "no /run/asterisk/restart-pending after upgrade"
 [ "$(owner /var/spool/asterisk)" = "asterisk:asterisk 775" ] && ok "ownership kept across the upgrade" || bad "/var/spool/asterisk after upgrade: $(owner /var/spool/asterisk)"
 [ "$(owner /etc/asterisk)" = "asterisk:asterisk 770" ] && ok "/etc/asterisk still 0770 after the upgrade" || bad "/etc/asterisk after upgrade: $(owner /etc/asterisk)"
+logger_checks "upgrade over the tlaniaPBX symlink"
 systemctl restart asterisk.service && wait_booted
 [ ! -e /run/asterisk/restart-pending ] && ok "a restart clears the flag" || bad "flag survived the restart"
 
@@ -130,8 +171,9 @@ pkgs=$(dpkg -l 'tlania-asterisk*' 2>/dev/null | awk '/^(rc|ii)/{print $2}' | xar
 if apt-get purge -y -q $pkgs > /tmp/t151-purge.log 2>&1; then ok "apt-get purge $pkgs"; else bad "purge: $(tail -5 /tmp/t151-purge.log)"; fi
 for f in /etc/asterisk/asterisk.conf /etc/asterisk/modules.conf /etc/asterisk/logger.conf \
          /etc/logrotate.d/asterisk /var/cache/asterisk /run/asterisk; do
-    [ -e "$f" ] && bad "purge left $f" || ok "purge removed $f"
+    { [ -e "$f" ] || [ -L "$f" ]; } && bad "purge left $f" || ok "purge removed $f"
 done
+rm -rf /var/www/html/admin/modules/logfiles /etc/asterisk/backup
 for f in $seed /var/lib/asterisk/astdb.sqlite3; do
     [ -f "$f" ] && ok "purge kept $f" || bad "purge deleted $f"
 done

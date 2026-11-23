@@ -2,10 +2,14 @@
 # /etc/asterisk holds the AMI secret (manager.conf), the database credentials
 # (res_odbc_additional.conf, res_mysql.conf, cbmysql.conf) and the PJSIP passwords: no other
 # local user (www-data, nobody) may read it. postinst configure gives it 0770 asterisk:asterisk
-# and the three shipped startup configs 0660 through dpkg-statoverride. On an upgrade from a
+# and the two shipped startup configs 0660 through dpkg-statoverride. On an upgrade from a
 # build that set the earlier defaults (0775 and 0664) those overrides are replaced; an override
-# the administrator set is kept. Runs debian/tlania-asterisk.postinst against stub
-# dpkg-statoverride and systemd-sysusers (nothing on the host changes). Any user.
+# the administrator set is kept. FX-74: logger.conf is no conffile; postinst copies the shipped
+# default when it is missing (never over the tlaniaPBX symlink or an edited file), puts back
+# the one preinst set aside for the upgrade from 24.0.0-9, and drops the override those
+# versions set for it. Runs debian/tlania-asterisk.{preinst,postinst,postrm} against stub
+# dpkg-statoverride, systemd-sysusers and chown, with DPKG_ROOT in a temporary directory
+# (nothing on the host changes). Any user.
 set -uo pipefail
 here=$(cd "$(dirname "$0")" && pwd)
 pi=$here/../debian/tlania-asterisk.postinst
@@ -29,11 +33,21 @@ case $1 in
 esac
 EOF
 printf '#!/bin/sh\nexit 0\n' > "$tmp/bin/systemd-sysusers"
-chmod +x "$tmp/bin/dpkg-statoverride" "$tmp/bin/systemd-sysusers"
+printf '#!/bin/sh\necho "$@" >> "$CHOWNS"\n' > "$tmp/bin/chown"
+chmod +x "$tmp/bin/dpkg-statoverride" "$tmp/bin/systemd-sysusers" "$tmp/bin/chown"
+root=$tmp/root
+mkdir -p "$root/etc/asterisk" "$root/usr/share/tlania-asterisk"
+echo '[logfiles] ; shipped default' > "$root/usr/share/tlania-asterisk/logger.conf"
+export DPKG_ROOT=$root CHOWNS=$tmp/chowns
 run() { # <$2 of postinst configure>
     rm -f "$SO.updates"
     PATH="$tmp/bin:$PATH" sh "$pi" configure "$1" > "$tmp/out" 2>&1
 }
+script() { # preinst|postrm <args>: the other maintainer scripts, same stubs
+    local s=$1; shift
+    PATH="$tmp/bin:$PATH" sh "$here/../debian/tlania-asterisk.$s" "$@" > "$tmp/out" 2>&1
+}
+L=$root/etc/asterisk/logger.conf
 mode_of() { awk -v p="$1" '$4 == p { print $1, $2, $3 }' "$SO"; }
 export SO=$tmp/so
 
@@ -42,7 +56,7 @@ export SO=$tmp/so
 run "" && ok "postinst configure (install) exits 0" || bad "postinst configure: $(cat "$tmp/out")"
 [ "$(mode_of /etc/asterisk)" = "asterisk asterisk 770" ] && ok "install: /etc/asterisk asterisk:asterisk 0770 (no access for other users)" \
     || bad "install: /etc/asterisk override '$(mode_of /etc/asterisk)'"
-for f in asterisk.conf logger.conf modules.conf; do
+for f in asterisk.conf modules.conf; do
     [ "$(mode_of /etc/asterisk/$f)" = "asterisk asterisk 660" ] && ok "install: /etc/asterisk/$f 0660" \
         || bad "install: /etc/asterisk/$f override '$(mode_of /etc/asterisk/$f)'"
 done
@@ -70,6 +84,52 @@ run 24.0.0-4
 [ "$(mode_of /etc/asterisk)" = "root asterisk 750" ] && [ "$(mode_of /etc/asterisk/modules.conf)" = "asterisk asterisk 640" ] \
     && ok "upgrade: overrides set by the administrator are kept" \
     || bad "administrator overrides changed: '$(mode_of /etc/asterisk)' '$(mode_of /etc/asterisk/modules.conf)'"
+
+# --- FX-74: logger.conf ------------------------------------------------------------------------
+# fresh install (first run above): the shipped default, 0660, chowned to asterisk
+[ -f "$L" ] && cmp -s "$L" "$root/usr/share/tlania-asterisk/logger.conf" && [ "$(stat -c %a "$L")" = 660 ] \
+    && grep -qx "asterisk:asterisk $L.tlania-new" "$CHOWNS" \
+    && ok "install: /etc/asterisk/logger.conf is the shipped default, 0660 asterisk:asterisk" || bad "install: logger.conf $(ls -l "$L" 2>&1)"
+# upgrade from 24.0.0-4 (override 664 of the conffile era): that override goes, the file stays
+[ -z "$(mode_of /etc/asterisk/logger.conf)" ] || bad "upgrade: override of logger.conf left: $(mode_of /etc/asterisk/logger.conf)"
+printf '%s\n' 'asterisk asterisk 660 /etc/asterisk/logger.conf' > "$SO"
+run 24.0.0-9
+[ -z "$(mode_of /etc/asterisk/logger.conf)" ] && ok "upgrade: the override 24.0.0-9 set for logger.conf (then a conffile) is removed" \
+    || bad "upgrade: logger.conf override '$(mode_of /etc/asterisk/logger.conf)'"
+printf '%s\n' 'root root 600 /etc/asterisk/logger.conf' > "$SO"
+run 24.0.0-9
+[ "$(mode_of /etc/asterisk/logger.conf)" = "root root 600" ] && ok "upgrade: an administrator override of logger.conf is kept" \
+    || bad "admin logger.conf override '$(mode_of /etc/asterisk/logger.conf)'"
+: > "$SO"
+# the tlaniaPBX symlink: never replaced by postinst
+mkdir -p "$root/mod"; echo pbx > "$root/mod/logger.conf"
+rm -f "$L"; ln -s "$root/mod/logger.conf" "$L"
+run 24.0.0-10
+[ -L "$L" ] && [ "$(readlink "$L")" = "$root/mod/logger.conf" ] && ok "configure keeps the tlaniaPBX symlink" || bad "symlink replaced: $(ls -l "$L")"
+# upgrade from 24.0.0-9 (conffile): preinst sets the symlink aside and the stale .dpkg-new goes,
+# postinst puts the very symlink back
+echo default > "$L.dpkg-new"
+script preinst upgrade 24.0.0-9
+[ ! -e "$L" ] && [ ! -L "$L" ] && [ -L "$L.tlania-keep" ] && [ ! -e "$L.dpkg-new" ] \
+    && ok "preinst upgrade 24.0.0-9: logger.conf set aside (dpkg forgets the conffile), stale .dpkg-new removed" \
+    || bad "preinst: $(ls -la "$root/etc/asterisk")"
+run 24.0.0-9
+[ -L "$L" ] && [ "$(readlink "$L")" = "$root/mod/logger.conf" ] && [ ! -e "$L.tlania-keep" ] && [ ! -L "$L.tlania-keep" ] \
+    && ok "postinst configure 24.0.0-9: the same symlink is back" || bad "postinst: $(ls -la "$root/etc/asterisk")"
+# an edited regular file, unpack failed: postrm abort-upgrade puts it back
+rm -f "$L"; echo edited > "$L"
+script preinst upgrade 24.0.0-8
+script postrm abort-upgrade 24.0.0-8
+[ "$(cat "$L" 2>/dev/null)" = edited ] && [ ! -e "$L.tlania-keep" ] && ok "postrm abort-upgrade restores the edited logger.conf" \
+    || bad "abort-upgrade: $(ls -la "$root/etc/asterisk")"
+# an upgrade from 24.0.0-10 on does not move it
+script preinst upgrade 24.0.0-10
+[ "$(cat "$L" 2>/dev/null)" = edited ] && ok "preinst upgrade from 24.0.0-10 leaves logger.conf alone" || bad "moved from -10"
+# purge removes it (the symlink: only the link)
+rm -f "$L"; ln -s "$root/mod/logger.conf" "$L"
+script postrm purge
+[ ! -e "$L" ] && [ ! -L "$L" ] && [ -f "$root/mod/logger.conf" ] && ok "postrm purge removes logger.conf (a symlink: the link only)" \
+    || bad "purge: $(ls -la "$root/etc/asterisk")"
 
 # the purge list of postrm still names every path (tests/deb_metadata_test.sh compares the lists)
 in_post=$(sed -n 's|^0[0-7][0-7][0-7] \(/.*\)$|\1|p' "$pi" | sort)
