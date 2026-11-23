@@ -1,3 +1,25 @@
+tlania-asterisk (24.0.0-6) trixie; urgency=medium
+
+  * Spanish sounds are now the es-MX voice prompts of Tania, the Tlania
+    VTuber mascot (APBX voice set 1.0.0, generated with ElevenLabs), T15.7:
+    the upstream Spanish core sounds 1.6.1 (component "sounds-es") give way
+    to the APBX core and extra tarballs, one per format (components
+    "sounds-es-mx-<F>" and "sounds-es-mx-extra-<F>" for gsm, ulaw, alaw and
+    g722, the largest 18 MB; SHA-256 pinned in sources/tlania-asterisk.sha256,
+    downloaded from the APBX release by sources/get-orig.sh). wav and sln16
+    are not packaged.
+  * tlania-asterisk-sounds-core-es: 598 core prompts in GSM, G.711 u-law,
+    G.711 a-law and G.722; Provides the Debian names asterisk-core-sounds-es,
+    asterisk-core-sounds-es-gsm and asterisk-core-sounds-es-g722.
+  * New tlania-asterisk-sounds-extra-es: the 1344 extra prompts in the same
+    formats (Breaks/Replaces tlania-asterisk-sounds-core-es << 24.0.0-6~).
+  * Spanish is the default language: asterisk.conf sets
+    "defaultlanguage = es" (channels without a language of their own, such as
+    a new PJSIP endpoint, speak Spanish); tlania-asterisk recommends both
+    sound sets. English stays installed and selectable.
+
+ -- Evert Daniel Romero Garrido <taniapbx@gmail.com>  Sun, 22 Nov 2026 18:00:00 -0600
+
 tlania-asterisk (24.0.0-5) trixie; urgency=medium
 
   * /etc/asterisk 0770 and its startup configs 0660 (no access for other

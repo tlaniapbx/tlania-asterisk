@@ -25,8 +25,23 @@ funcionan en cualquier equipo amd64 que Debian admite (x86-64-v1).
 | `tlania-asterisk-dahdi` | Módulos DAHDI: `chan_dahdi`, `codec_dahdi`, `res_timing_dahdi`, `app_flash`, y el gancho `span_config.d` de las herramientas DAHDI. Opcional y experimental; necesita los controladores DAHDI del núcleo, que no incluye |
 | `tlania-asterisk-dev` | Cabeceras para compilar módulos externos |
 | `tlania-asterisk-sounds-core-en` | Locuciones en inglés, formato GSM |
-| `tlania-asterisk-sounds-core-es` | Locuciones en español, formato GSM |
+| `tlania-asterisk-sounds-core-es` | Locuciones del núcleo en español de México con la voz de Tania, la mascota VTuber de Tlania (598, formatos GSM, u-law, a-law y G.722). `Provides: asterisk-core-sounds-es`, `-gsm`, `-g722` |
+| `tlania-asterisk-sounds-extra-es` | Locuciones *extra* en español con la misma voz (1344, mismos formatos). `Provides: asterisk-extra-sounds-es`, `-gsm`, `-g722` |
 | `tlania-asterisk-moh` | Música en espera de opsound.org, formato WAV |
+
+### Idioma por defecto: español (voz de Tania)
+
+`asterisk.conf` trae `defaultlanguage = es`: todo canal sin idioma propio (por ejemplo una
+extensión PJSIP nueva de tlaniaPBX) usa las locuciones en español. `tlania-asterisk` recomienda
+los dos sets (`-sounds-core-en` y `-sounds-core-es`, que a su vez recomienda `-sounds-extra-es`);
+el inglés sigue instalado y se elige con `tlania-change-language en`.
+
+Las locuciones en español vienen del proyecto de voces APBX (release v1.0.0 de
+`tlaniapbx/asterisk-sounds-es-mx`): voz generada con ElevenLabs a partir de una voz propia del
+proyecto, con los textos de Asterisk adaptados al español de México. Hasta 24.0.0-5 el paquete
+llevaba las locuciones de upstream `asterisk-core-sounds-es-gsm` 1.6.1; la actualización las
+reemplaza sin conflictos de archivos (`-sounds-extra-es` declara `Breaks`/`Replaces` del
+`-sounds-core-es` anterior a 24.0.0-6). Los formatos `wav` y `sln16` del set no se empaquetan.
 
 ### Configuración y permisos
 
@@ -58,8 +73,9 @@ actualización. La lista está en `debian/tlania-asterisk.postinst`.
 ## Compilar
 
 El paquete fuente usa el formato `3.0 (quilt)`: los tarballs originales de Asterisk,
-pjproject, las locuciones (en, es) y la música en espera son los tarballs `orig` del paquete
-(componentes `pjproject`, `sounds-en`, `sounds-es`, `moh`), sin cambios. No se guardan en el
+pjproject, las locuciones (en; es núcleo y extra) y la música en espera son los tarballs `orig`
+del paquete (componentes `pjproject`, `sounds-en`, `sounds-es-mx-<F>`, `sounds-es-mx-extra-<F>`
+con `<F>` = `gsm`, `ulaw`, `alaw`, `g722`, y `moh`), sin cambios. No se guardan en el
 repositorio; `sources/tlania-asterisk.sha256` fija su suma SHA-256 y `sources/get-orig.sh` los
 descarga (o los toma de un caché), los comprueba con `sha256sum --check --strict` y arma el
 árbol de fuentes con `debian/`:
@@ -70,6 +86,23 @@ cd ../build/tlania-asterisk-24.0.0
 sudo apt-get build-dep ./
 dpkg-buildpackage -us -uc
 ```
+
+Los ocho tarballs de la voz de Tania, uno por set y formato
+(`apbx-{core,extra}-sounds-es-{gsm,ulaw,alaw,g722}-current.tar.gz`, de 2,6 a 18,4 MB, 92 MB en
+total; ningún archivo del paquete fuente pasa de 30 MB) se descargan del release v1.0.0 de
+`https://github.com/tlaniapbx/asterisk-sounds-es-mx`. Hoy ese release solo publica los dos
+`gsm`; hasta que se suban los seis restantes (`ulaw`, `alaw`, `g722`, ya en el `dist/` de APBX con
+su suma en `SHA256SUMS`), la compilación los toma de `TLANIA_SOUNDS_DIR` o del caché. Mientras ese repositorio sea privado, la
+descarga necesita un token de GitHub con lectura en `TLANIA_SOUNDS_TOKEN` (se envía solo a
+`api.github.com`, en un archivo de cabecera, nunca en la línea de órdenes). Sin token, se copian
+al caché (segundo argumento) o se indica un directorio que los tenga, por ejemplo el `dist/` de
+una copia de APBX:
+
+```sh
+TLANIA_SOUNDS_DIR=~/github/APBX/dist sources/get-orig.sh ../build ../tarballs
+```
+
+En cualquier caso `sha256sum --check --strict` los compara con `sources/tlania-asterisk.sha256`.
 
 Después de `get-orig.sh` la compilación no usa la red (comprobado en un contenedor
 `--network none`). Deja en `../build` el paquete fuente (`.dsc`, tarballs `orig`,

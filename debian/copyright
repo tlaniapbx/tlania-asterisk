@@ -5,10 +5,13 @@ Source: https://downloads.asterisk.org/pub/telephony/asterisk/releases/
 Comment: Orig tarballs (unchanged upstream bytes, SHA-256 in sources/tlania-asterisk.sha256
  of the packaging repository): asterisk-24.0.0.tar.gz (main), pjproject-2.17.tar.bz2
  (component "pjproject", from https://github.com/asterisk/third-party, as the Asterisk
- build downloads it), asterisk-core-sounds-en-gsm-1.6.1.tar.gz and
- asterisk-core-sounds-es-gsm-1.6.1.tar.gz (components "sounds-en", "sounds-es") and
- asterisk-moh-opsound-wav-2.03.tar.gz (component "moh") from
- https://downloads.asterisk.org/pub/telephony/sounds/releases/.
+ build downloads it), asterisk-core-sounds-en-gsm-1.6.1.tar.gz (component "sounds-en")
+ and asterisk-moh-opsound-wav-2.03.tar.gz (component "moh") from
+ https://downloads.asterisk.org/pub/telephony/sounds/releases/, and the Spanish voice set
+ apbx-core-sounds-es-<F>-current.tar.gz and apbx-extra-sounds-es-<F>-current.tar.gz for
+ <F> = gsm, ulaw, alaw, g722 (components "sounds-es-mx-<F>", "sounds-es-mx-extra-<F>"),
+ release v1.0.0 of https://github.com/tlaniapbx/asterisk-sounds-es-mx (APBX voice
+ project).
  .
  Asterisk is distributed under the GNU GPL version 2 with the exceptions stated in its
  LICENSE file: permission to link with OpenSSL, OpenH323, UniMRCP and the UW IMAP
@@ -38,9 +41,30 @@ Copyright: 2008-2025 Teluu Inc. (http://www.teluu.com)
  2003-2008 Benny Prijono <benny@prijono.org>
 License: GPL-2+
 
-Files: sounds-en/* sounds-es/*
+Files: sounds-en/*
 Copyright: Sangoma Technologies Corporation (Digium, Inc.); voices named in the
  CREDITS files of each set
+License: CC-BY-SA-3.0
+
+Files: sounds-es-mx-*/*
+Copyright: 2026 Evert Daniel Romero Garrido (APBX voice project,
+ https://github.com/tlaniapbx/asterisk-sounds-es-mx)
+Comment: es-MX voice prompts of Tania, the Tlania VTuber mascot: speech generated
+ with ElevenLabs text to speech (model eleven_v4) from the project's own voice. The
+ texts are a Spanish (Mexico) adaptation of the Asterisk prompt texts (CC-BY-SA-3.0,
+ Sangoma Technologies), so the set is distributed under the same licence.
+ TODO(T20.3): confirm that the ElevenLabs plan of the project account allows
+ redistributing the generated audio; until then this attribution is provisional.
+License: CC-BY-SA-3.0
+
+Files: sounds-es-mx-gsm/ascending-2tone.gsm sounds-es-mx-gsm/beep.gsm
+ sounds-es-mx-gsm/beeperr.gsm sounds-es-mx-gsm/confbridge-join.gsm
+ sounds-es-mx-gsm/confbridge-leave.gsm sounds-es-mx-gsm/descending-2tone.gsm
+ sounds-es-mx-gsm/silence/* sounds-es-mx-gsm/tt-monkeys.gsm
+ sounds-es-mx-extra-gsm/lots-o-monkeys.gsm sounds-es-mx-extra-gsm/touchtone*
+Copyright: Sangoma Technologies Corporation (Digium, Inc.)
+Comment: Tones, beeps and silences without speech, copied unchanged by APBX from the
+ upstream Spanish core sounds (asterisk-core-sounds-es-gsm).
 License: CC-BY-SA-3.0
 
 Files: moh/*

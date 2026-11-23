@@ -29,7 +29,7 @@ export DEBIAN_FRONTEND=noninteractive
 deb() { ls "$dir"/"$1"_*_"$2".deb 2>/dev/null | head -1; }
 main=$(deb tlania-asterisk amd64)
 set_debs="$main $(deb tlania-asterisk-odbc amd64) $(deb tlania-asterisk-sounds-core-en all) \
-$(deb tlania-asterisk-sounds-core-es all) $(deb tlania-asterisk-moh all)"
+$(deb tlania-asterisk-sounds-core-es all) $(deb tlania-asterisk-sounds-extra-es all) $(deb tlania-asterisk-moh all)"
 [ -n "$main" ] || { echo "FAIL: no tlania-asterisk .deb in $dir"; exit 1; }
 owner() { stat -c '%U:%G %a' "$1" 2>/dev/null; }
 wait_booted() {
@@ -77,6 +77,16 @@ loaded=$(asterisk -rx 'module show' 2>/dev/null | sed -n 's/^\([0-9]\+\) modules
 [ -n "$loaded" ] && [ "$loaded" -ge 300 ] && ok "module show: $loaded modules loaded" || bad "module show: '${loaded:-none}'"
 for m in chan_pjsip.so res_pjsip.so app_confbridge.so res_fax_spandsp.so res_odbc.so cdr_adaptive_odbc.so; do
     asterisk -rx "module show like $m" 2>/dev/null | grep -q "^$m " && ok "module $m loaded" || bad "module $m not loaded"
+done
+# Spanish is the default language and the voice of Tania is indexed in every format (T15.7)
+asterisk -rx 'core show settings' 2>/dev/null | grep -qE 'Default language:[[:space:]]+es$' \
+    && ok "core show settings: default language es" || bad "default language: $(asterisk -rx 'core show settings' 2>/dev/null | grep -i 'default language')"
+for snd in vm-intro hello-world 1-yes-2-no; do
+    # "Language es:" followed by one "Format: <ext>" line per format, until the next language
+    fmts=$(asterisk -rx "core show sound $snd" 2>/dev/null |
+        awk '/^[[:space:]]*Language /{es = ($2 == "es:")} es && $1 == "Format:" {print $2}' | sort | xargs)
+    [ "$fmts" = "alaw g722 gsm ulaw" ] \
+        && ok "core show sound $snd: es in $fmts" || bad "core show sound $snd: es formats '$fmts'"
 done
 [ "$(ps -o user= -p "$(pid)")" = asterisk ] && ok "asterisk runs as user asterisk" || bad "asterisk runs as $(ps -o user= -p "$(pid)")"
 # /etc/asterisk holds secrets: another local user can neither list it nor read a file in it

@@ -3,7 +3,9 @@
 # Configure options and the menuselect line are the ones of the EL10 RPM (D8, D27,
 # docs/debian/spikes/S-AST.md), minus --libdir=/usr/lib64. Runs without network:
 # pjproject comes from the "pjproject" component tarball, the sounds and the music on
-# hold from the "sounds-en", "sounds-es" and "moh" component tarballs (D41).
+# hold from the "sounds-en", "sounds-es-mx-<F>", "sounds-es-mx-extra-<F>" and "moh"
+# component tarballs (D41). The Spanish sets are the voice of Tania (APBX 1.0.0, T15.7), one
+# component per format <F> in ES_FORMATS.
 
 include /usr/share/dpkg/pkg-info.mk
 
@@ -29,6 +31,9 @@ ODBC_MODULES := cdr_adaptive_odbc cdr_odbc cel_odbc func_odbc res_config_odbc re
 DAHDI_MODULES := app_flash chan_dahdi codec_dahdi res_timing_dahdi
 
 MAKEFLAGS_AST := NOISY_BUILD=1 OPTIMIZE= DEBUG=
+# formats of the Spanish sets (one component tarball per set and format; APBX also
+# publishes wav and sln16, which are not packaged)
+ES_FORMATS := gsm ulaw alaw g722
 
 %:
 	dh $@
@@ -85,6 +90,10 @@ override_dh_auto_install:
 	        *) mv "$$f" $(TMP)$(DOCDIR)/samples/ ;; \
 	    esac; \
 	done
+	# Spanish (the voice of Tania) is the default language of a new system (T15.7);
+	# tlania-change-language rewrites this line when another language is chosen
+	sed -i 's/^;defaultlanguage = en /defaultlanguage = es /' $(TMP)/etc/asterisk/asterisk.conf
+	grep -q '^defaultlanguage = es ' $(TMP)/etc/asterisk/asterisk.conf
 	# make samples creates a demo mailbox 1234; tlaniaPBX manages voicemail
 	rm -rf $(TMP)/var/spool/asterisk/voicemail/default
 	# /var/run is /run: tmpfiles.d and the unit's RuntimeDirectory= create /run/asterisk
@@ -111,20 +120,27 @@ override_dh_install:
 	        echo "$$f needs ODBC/DAHDI libraries: add it to ODBC_MODULES/DAHDI_MODULES" >&2; exit 1; fi; \
 	done
 	# sounds and music on hold from the component tarballs; their licence files go to the docs
-	for c in en es; do \
-	    p=debian/tlania-asterisk-sounds-core-$$c; \
-	    install -d $$p/var/lib/asterisk/sounds/$$c $$p/usr/share/doc/tlania-asterisk-sounds-core-$$c; \
-	    cp -a sounds-$$c/. $$p/var/lib/asterisk/sounds/$$c/; \
-	    mv $$p/var/lib/asterisk/sounds/$$c/LICENSE-* $$p/var/lib/asterisk/sounds/$$c/CHANGES-* \
-	       $$p/var/lib/asterisk/sounds/$$c/CREDITS-* $$p/usr/share/doc/tlania-asterisk-sounds-core-$$c/; \
+	p=debian/tlania-asterisk-sounds-core-en; \
+	install -d $$p/var/lib/asterisk/sounds/en $$p/usr/share/doc/tlania-asterisk-sounds-core-en; \
+	cp -a sounds-en/. $$p/var/lib/asterisk/sounds/en/; \
+	mv $$p/var/lib/asterisk/sounds/en/LICENSE-* $$p/var/lib/asterisk/sounds/en/CHANGES-* \
+	   $$p/var/lib/asterisk/sounds/en/CREDITS-* $$p/usr/share/doc/tlania-asterisk-sounds-core-en/
+	# Spanish core and extra sets (voice of Tania): only the formats in ES_FORMATS
+	for c in core:sounds-es-mx extra:sounds-es-mx-extra; do \
+	    p=debian/tlania-asterisk-sounds-$${c%%:*}-es; \
+	    install -d $$p/var/lib/asterisk/sounds/es; \
+	    for x in $(ES_FORMATS); do cp -a $${c#*:}-$$x/. $$p/var/lib/asterisk/sounds/es/; done; \
 	done
+	test -f debian/tlania-asterisk-sounds-core-es/var/lib/asterisk/sounds/es/vm-intro.g722
+	test -f debian/tlania-asterisk-sounds-extra-es/var/lib/asterisk/sounds/es/1-yes-2-no.g722
 	install -d debian/tlania-asterisk-moh/var/lib/asterisk/moh debian/tlania-asterisk-moh/usr/share/doc/tlania-asterisk-moh
 	cp -a moh/. debian/tlania-asterisk-moh/var/lib/asterisk/moh/
 	rm -f debian/tlania-asterisk-moh/var/lib/asterisk/moh/CHANGES-*
 	mv debian/tlania-asterisk-moh/var/lib/asterisk/moh/LICENSE-* \
 	   debian/tlania-asterisk-moh/var/lib/asterisk/moh/CREDITS-* debian/tlania-asterisk-moh/usr/share/doc/tlania-asterisk-moh/
 	# upstream ships the sound files 0644 already; normalise in case a tarball changes
-	find debian/tlania-asterisk-sounds-core-en debian/tlania-asterisk-sounds-core-es debian/tlania-asterisk-moh \
+	find debian/tlania-asterisk-sounds-core-en debian/tlania-asterisk-sounds-core-es \
+	    debian/tlania-asterisk-sounds-extra-es debian/tlania-asterisk-moh \
 	    -type f -exec chmod 0644 {} + -o -type d -exec chmod 0755 {} +
 	# the DAHDI tools run the span_config.d hooks; upstream installs this one 0644
 	chmod 0755 debian/tlania-asterisk-dahdi/usr/share/dahdi/span_config.d/40-asterisk
