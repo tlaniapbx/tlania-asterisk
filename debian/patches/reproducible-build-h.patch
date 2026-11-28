@@ -4,7 +4,7 @@ Description: Reproducible build information
  settings" print. When SOURCE_DATE_EPOCH is set (dpkg-buildpackage sets it
  from debian/changelog) the date comes from it and the host and user are
  fixed strings, so two builds of the same source give the same binaries.
-Author: Evert Daniel Romero Garrido <taniapbx@gmail.com>
+Author: Evert Daniel Romero Garrido <tlaniapbx@gmail.com>
 Forwarded: not-needed
 Last-Update: 2026-11-21
 

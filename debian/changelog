@@ -14,7 +14,7 @@ tlania-asterisk (24.0.0-11) trixie; urgency=medium
     changes nothing and a hard-linked file is refused. A clean install still
     ends with the same owners and modes.
 
- -- Evert Daniel Romero Garrido <taniapbx@gmail.com>  Mon, 23 Nov 2026 12:00:00 -0600
+ -- Evert Daniel Romero Garrido <tlaniapbx@gmail.com>  Mon, 23 Nov 2026 12:00:00 -0600
 
 tlania-asterisk (24.0.0-10) trixie; urgency=medium
 
@@ -36,7 +36,7 @@ tlania-asterisk (24.0.0-10) trixie; urgency=medium
     abort-install/abort-upgrade restore it from there), and the
     restart-pending flag is written in /run and renamed into /run/asterisk.
 
- -- Evert Daniel Romero Garrido <taniapbx@gmail.com>  Mon, 23 Nov 2026 03:00:00 -0600
+ -- Evert Daniel Romero Garrido <tlaniapbx@gmail.com>  Mon, 23 Nov 2026 03:00:00 -0600
 
 tlania-asterisk (24.0.0-9) trixie; urgency=medium
 
@@ -44,14 +44,14 @@ tlania-asterisk (24.0.0-9) trixie; urgency=medium
     changelog.gz and drop CHANGES.md from the docs: it is a symlink to a
     file the package does not ship, so it was left dangling (FX-60).
 
- -- Evert Daniel Romero Garrido <taniapbx@gmail.com>  Mon, 23 Nov 2026 00:36:00 -0600
+ -- Evert Daniel Romero Garrido <tlaniapbx@gmail.com>  Mon, 23 Nov 2026 00:36:00 -0600
 
 tlania-asterisk (24.0.0-8) trixie; urgency=medium
 
   * Maintainer is the official project identity (FX-51); Homepage, Vcs and
     Source fields point at github.com/tlaniapbx.
 
- -- Evert Daniel Romero Garrido <taniapbx@gmail.com>  Sun, 22 Nov 2026 23:30:00 -0600
+ -- Evert Daniel Romero Garrido <tlaniapbx@gmail.com>  Sun, 22 Nov 2026 23:30:00 -0600
 
 tlania-asterisk (24.0.0-7) trixie; urgency=medium
 
@@ -65,7 +65,7 @@ tlania-asterisk (24.0.0-7) trixie; urgency=medium
   * tlania-asterisk keeps recommending tlania-asterisk-sounds-core-es, and
     asterisk.conf keeps "defaultlanguage = es".
 
- -- Evert Daniel Romero Garrido <taniapbx@gmail.com>  Sun, 22 Nov 2026 23:00:00 -0600
+ -- Evert Daniel Romero Garrido <tlaniapbx@gmail.com>  Sun, 22 Nov 2026 23:00:00 -0600
 
 tlania-asterisk (24.0.0-6) trixie; urgency=medium
 
@@ -87,7 +87,7 @@ tlania-asterisk (24.0.0-6) trixie; urgency=medium
     a new PJSIP endpoint, speak Spanish); tlania-asterisk recommends both
     sound sets. English stays installed and selectable.
 
- -- Evert Daniel Romero Garrido <taniapbx@gmail.com>  Sun, 22 Nov 2026 18:00:00 -0600
+ -- Evert Daniel Romero Garrido <tlaniapbx@gmail.com>  Sun, 22 Nov 2026 18:00:00 -0600
 
 tlania-asterisk (24.0.0-5) trixie; urgency=medium
 
@@ -96,7 +96,7 @@ tlania-asterisk (24.0.0-5) trixie; urgency=medium
     0775/0664 statoverrides set by 24.0.0-4 are replaced, overrides set by the
     administrator are kept (W1 verifier finding M2).
 
- -- Evert Daniel Romero Garrido <taniapbx@gmail.com>  Sun, 22 Nov 2026 10:12:21 -0600
+ -- Evert Daniel Romero Garrido <tlaniapbx@gmail.com>  Sun, 22 Nov 2026 10:12:21 -0600
 
 tlania-asterisk (24.0.0-4) trixie; urgency=medium
 
@@ -121,4 +121,4 @@ tlania-asterisk (24.0.0-4) trixie; urgency=medium
   * Reproducible build.h: the build host, user and date come from
     SOURCE_DATE_EPOCH instead of the build machine.
 
- -- Evert Daniel Romero Garrido <taniapbx@gmail.com>  Sat, 21 Nov 2026 21:00:00 -0600
+ -- Evert Daniel Romero Garrido <tlaniapbx@gmail.com>  Sat, 21 Nov 2026 21:00:00 -0600
