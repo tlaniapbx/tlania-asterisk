@@ -1,0 +1,30 @@
+version = 1
+
+# Only files without an SPDX header or .license sidecar are matched
+# (precedence = "closest": in-file tags win). Evidence: COPYRIGHT.md,
+# debian/copyright "Files: debian/*", docs/legal/PROVENANCE.md.
+
+[[annotations]]
+path = [
+  ".github/**", ".gitignore", ".gitleaks.toml", "CONTRIBUTING.md", "COPYRIGHT.md",
+  "LICENSE", "NOTICE", "README.md", "SECURITY.md", "THIRD_PARTY.md",
+  "debian/**", "docs/legal/**", "sources/**", "tests/**",
+]
+precedence = "closest"
+SPDX-FileCopyrightText = "2026 Evert Daniel Romero Garrido"
+SPDX-License-Identifier = "GPL-2.0-only"
+
+# The patch modifies an upstream Asterisk file (build_tools/make_build_h);
+# holders per COPYRIGHT.md. License stays GPL-2.0-only (Asterisk's).
+[[annotations]]
+path = "debian/patches/reproducible-build-h.patch"
+precedence = "closest"
+SPDX-FileCopyrightText = ["Sangoma Technologies Corporation and others", "2026 Evert Daniel Romero Garrido"]
+SPDX-License-Identifier = "GPL-2.0-only"
+
+# No evidence of license for the artwork (COPYRIGHT.md: not determined).
+[[annotations]]
+path = "docs/images/**"
+precedence = "closest"
+SPDX-FileCopyrightText = "NOASSERTION"
+SPDX-License-Identifier = "LicenseRef-Tlania-Unresolved"

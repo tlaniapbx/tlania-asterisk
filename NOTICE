@@ -18,3 +18,11 @@ Layout and scriptlet ideas come from Fedora's Asterisk packaging
 
 Tlania is distributed with packages of Debian 13. Tlania is not Debian and is not
 endorsed by the Debian project.
+
+Acknowledgements
+- Issabel Foundation and contributors (Issabel), PaloSanto Solutions S.A. (Elastix), FreePBX
+  (the FreePBX 2.x lineage of issabelPBX) and the Asterisk project (Sangoma Technologies and
+  contributors).
+- Third-party components are listed in THIRD_PARTY.md; copyright holders in COPYRIGHT.md.
+
+Tlania PBX is an independent open source project based on Issabel 5. It is not affiliated with, sponsored by or endorsed by Issabel Foundation, PaloSanto Solutions, FreePBX, Sangoma, Debian or the other upstream projects.
