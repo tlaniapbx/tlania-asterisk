@@ -1,28 +1,31 @@
 tlania-asterisk
-Copyright (C) 2026 Evert Daniel Romero Garrido (packaging for the Tlania distribution)
+Copyright (C) 2026 Evert Daniel Romero Garrido (empaquetado para la distribución Tlania)
 
-This repository contains the Debian packaging of Asterisk for Tlania (Debian 13), a PBX distribution
-derived from Issabel (Copyright (C) Issabel Foundation and contributors), which is derived
-from Elastix (Copyright (C) PaloSanto Solutions S.A.).
+Este repositorio contiene el empaquetado de Debian de Asterisk para Tlania (Debian 13), una
+distribución de PBX derivada de Issabel (Copyright (C) Issabel Foundation and contributors), que
+a su vez deriva de Elastix (Copyright (C) PaloSanto Solutions S.A.).
 
-Packaged software (not stored in this repository; downloaded as tarballs, verified by
-SHA-256 and kept as the orig tarballs of the Debian source package):
+Software empaquetado (no se almacena en este repositorio; se descarga como tarballs, se verifica
+con SHA-256 y se conserva como los tarballs originales (orig) del paquete fuente de Debian):
 - Asterisk, Copyright (C) Sangoma Technologies and contributors, GPL-2.0-only
-  (LICENSE and COPYING of the Asterisk tarball).
-- pjproject 2.17 (bundled into Asterisk), Copyright (C) Teluu Inc. and contributors,
+  (LICENSE y COPYING del tarball de Asterisk).
+- pjproject 2.17 (incluido en Asterisk), Copyright (C) Teluu Inc. and contributors,
   GPL-2.0-or-later.
-- Asterisk core sounds 1.6.1 (en, es) and opsound.org music on hold 2.03, CC-BY-SA-3.0.
+- Sonidos básicos de Asterisk 1.6.1 (en, es) y música en espera de opsound.org 2.03, CC-BY-SA-3.0.
 
-Layout and scriptlet ideas come from Fedora's Asterisk packaging
-(https://src.fedoraproject.org/), MIT-licensed packaging metadata.
+La estructura y las ideas de los scripts provienen del empaquetado de Asterisk de Fedora
+(https://src.fedoraproject.org/), metadatos de empaquetado con licencia MIT.
 
 Tlania is distributed with packages of Debian 13. Tlania is not Debian and is not
 endorsed by the Debian project.
 
-Acknowledgements
+Agradecimientos
 - Issabel Foundation and contributors (Issabel), PaloSanto Solutions S.A. (Elastix), FreePBX
-  (the FreePBX 2.x lineage of issabelPBX) and the Asterisk project (Sangoma Technologies and
+  (el linaje FreePBX 2.x de issabelPBX) y el proyecto Asterisk (Sangoma Technologies and
   contributors).
-- Third-party components are listed in THIRD_PARTY.md; copyright holders in COPYRIGHT.md.
+- Los componentes de terceros están listados en THIRD_PARTY.md; los titulares de copyright, en
+  COPYRIGHT.md.
 
-Tlania PBX is an independent open source project based on Issabel 5. It is not affiliated with, sponsored by or endorsed by Issabel Foundation, PaloSanto Solutions, FreePBX, Sangoma, Debian or the other upstream projects.
+Tlania PBX es un proyecto independiente de código abierto basado en Issabel 5. No está afiliado
+a Issabel Foundation, PaloSanto Solutions, FreePBX, Sangoma, Debian ni a los demás proyectos de
+origen, ni es patrocinado o respaldado por ellos.

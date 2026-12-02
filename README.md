@@ -7,7 +7,7 @@
 <p align="center">
   <strong>El motor de telefonía de Tlania: Asterisk 24 LTS.</strong><br>
   Parte de <strong>Tlania</strong> · Asterisk 24 LTS · Software libre<br>
-  <strong>Versión 0.1.0-alpha.2 (alfa)</strong>
+  <strong>Versión 0.1.0-alpha.3 (alfa)</strong>
 </p>
 
 > **Versión alfa.** Tlania está en su primera etapa pública de pruebas: ya funciona de punta a
@@ -57,21 +57,21 @@ navegador y se mantiene al día con las actualizaciones del sistema.
 Tlania usa una base moderna y con soporte a largo plazo: **Debian 13**, **Asterisk 24 LTS**,
 **PHP 8.4** y **MariaDB**.
 
-Tlania sigue [Versionado Semántico](https://semver.org/lang/es/): la versión actual es una alfa
-y **1.0.0** será la primera estable; los detalles están en el README de
+Tlania sigue [Versionado Semántico](https://semver.org/lang/es/): la versión actual es una
+versión alfa y **1.0.0** será la primera versión estable. Los detalles están en el README de
 [tlania-distro](https://github.com/tlaniapbx/tlania-distro#versiones).
 
 ## El proyecto Tlania
 
-Asterisk de Tlania es una de las piezas del proyecto, que vive en [github.com/tlaniapbx](https://github.com/tlaniapbx): la consola
-web ([tlaniaPBX](https://github.com/tlaniapbx/tlaniaPBX)), los módulos (reportes, seguridad, correo, sistema y más), el motor de
-telefonía, las voces de Tania y la distribución completa con su instalador y su manual
-([tlania-distro](https://github.com/tlaniapbx/tlania-distro)).
+Asterisk de Tlania es una de las piezas del proyecto, que vive en
+[github.com/tlaniapbx](https://github.com/tlaniapbx): la consola web
+([tlaniaPBX](https://github.com/tlaniapbx/tlaniaPBX)), los módulos (reportes, seguridad, correo,
+sistema y más), el motor de telefonía, las voces de Tania y la distribución completa con su
+instalador y su manual ([tlania-distro](https://github.com/tlaniapbx/tlania-distro)).
 
 **Para desarrolladores:** la guía para contribuir está en [CONTRIBUTING.md](CONTRIBUTING.md).
 
-Licencia
-----
+## Licencia
 
 El empaquetado de este repositorio se distribuye bajo la GNU General Public License versión 2
 (`LICENSE`), la misma licencia de Asterisk (GPL-2.0-only, con las excepciones de su archivo
@@ -82,15 +82,13 @@ que a su vez deriva de Elastix (PaloSanto Solutions); ver `NOTICE`.
 Tlania se distribuye con paquetes de Debian 13; Tlania no es Debian ni está respaldada por el
 proyecto Debian.
 
-Aviso sobre terceros
-----
+## Aviso sobre terceros
 
 Todos los nombres de productos y empresas son marcas comerciales™ o marcas registradas® de sus
 respectivos titulares; su uso no implica afiliación ni respaldo. ASTERISK y DAHDI son marcas
 registradas de Digium, Inc.
 
-Créditos
-----
+## Créditos
 
 Tlania está basada en [Issabel 5](https://www.issabel.org/) y es software de código abierto.
 Este repositorio conserva las licencias y los avisos de copyright del software original.

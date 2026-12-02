@@ -1,11 +1,28 @@
-# Provenance
+# Procedencia - tlania-asterisk
 
-Not legal advice. Unknown values are `NOASSERTION`.
+Este documento no constituye asesoría legal. Registra de dónde proviene `tlania-asterisk` para poder
+rastrear la cadena de licencias. Los valores desconocidos se escriben `NOASSERTION`; ninguno se
+supone.
 
-- Repository: tlania-asterisk (`git remote -v`: `official` = https://github.com/tlaniapbx/tlania-asterisk). No `upstream` remote exists.
-- Upstream of the repository itself: none. It is Tlania-original Debian 13 packaging of Asterisk; it is not a fork of an IssabelFoundation repository.
-- Upstream of the packaged software: Asterisk (Sangoma Technologies) 24.0.0, pjproject 2.17, Asterisk core sounds (en) 1.6.1, MOH opsound 2.03, fetched as orig tarballs (`sources/get-orig.sh`, SHA-256 in `sources/tlania-asterisk.sha256`).
-- Upstream branch and commit: NOASSERTION (not derivable offline; history was rewritten once).
-- Original license by evidence: Asterisk GPL-2.0-only with exceptions (`debian/copyright`, `NOTICE`); pjproject GPL-2.0-or-later; sounds and MOH CC-BY-SA-3.0.
-- Tlania changes: Debian packaging, CI, tests, and one Debian patch (`reproducible-build-h.patch`, reproducible `build.h`); the upstream tarballs are not modified.
-- Lineage of the Tlania distribution: Issabel 5, derived from Elastix (see `NOTICE`).
+| Dato | Valor | Evidencia |
+|---|---|---|
+| Repositorio de Tlania | https://github.com/tlaniapbx/tlania-asterisk | `git remote -v`: `official` |
+| Proyecto original (upstream) | Ninguno: es empaquetado de Debian 13 de Asterisk original de Tlania; no es una bifurcación de un repositorio de IssabelFoundation | No existe ningún remoto `upstream` |
+| Rama del upstream | NOASSERTION | NOASSERTION; no se puede obtener sin conexión |
+| Commit del punto de bifurcación | NOASSERTION | El historial se reescribió una vez con filter-repo; no aplica |
+| Primer commit local | NOASSERTION | No se puede calcular sin conexión |
+| Licencia original (por evidencia) | Asterisk GPL-2.0-only con excepciones; pjproject GPL-2.0-or-later; sonidos y MOH CC-BY-SA-3.0 | `debian/copyright`; `NOTICE` |
+| Software empaquetado | Asterisk (Sangoma Technologies) 24.0.0, pjproject 2.17, sonidos básicos de Asterisk (en) 1.6.1, MOH opsound 2.03 | Se obtienen como tarballs originales (`sources/get-orig.sh`, SHA-256 en `sources/tlania-asterisk.sha256`) |
+| Linaje de la distribución Tlania | Issabel 5, derivado de Elastix | `NOTICE` |
+
+## Cambios de Tlania
+
+Empaquetado de Debian, CI, pruebas y un parche de Debian (`reproducible-build-h.patch`, `build.h` reproducible); los tarballs originales no se modifican.
+
+## Notas
+
+La cadena de origen es Elastix (PaloSanto Solutions S.A.), luego Issabel y luego Tlania PBX. Las
+licencias sin determinar se registran en `reports/license-audit/unresolved-licenses.csv` del
+repositorio [tlania-distro](https://github.com/tlaniapbx/tlania-distro); los archivos asignados a
+`LicenseRef-Tlania-Unresolved` en `REUSE.toml` forman parte de ese registro. Evidencia y puntos
+abiertos: `COPYRIGHT.md`, `REUSE.toml`, `NOTICE` y `THIRD_PARTY.md`.
