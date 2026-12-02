@@ -1,4 +1,4 @@
-# Copyright - tlania-asterisk
+# Copyright
 
 Este documento no constituye asesoría legal ni una certificación de cumplimiento legal. Los datos
 provienen de `debian/copyright`, de `NOTICE`, de `README.md` y de `sources/`; los valores
