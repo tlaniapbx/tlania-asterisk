@@ -1,23 +1,23 @@
-# libasteriskpj (bundled pjproject) and libasteriskssl are private libraries of Asterisk,
-# installed by upstream in /usr/lib and linked only by /usr/sbin/asterisk; they are not
-# meant for other packages, so they get no library package of their own.
+# libasteriskpj (pjproject incluido) y libasteriskssl son bibliotecas privadas de Asterisk,
+# instaladas por el origen en /usr/lib y enlazadas solo por /usr/sbin/asterisk; no están
+# pensadas para otros paquetes, por lo que no tienen un paquete de biblioteca propio.
 package-name-doesnt-match-sonames libasteriskpj2 libasteriskssl1
-# Asterisk modules and libasteriskssl are plugins of /usr/sbin/asterisk: the symbols they
-# use come from the asterisk binary (exported with --export-dynamic), not from a NEEDED
-# library, so some of them have no NEEDED entry at all.
+# Los módulos de Asterisk y libasteriskssl son complementos de /usr/sbin/asterisk: los símbolos que
+# usan provienen del binario asterisk (exportado con --export-dynamic), no de una biblioteca
+# NEEDED, por lo que algunos no tienen ninguna entrada NEEDED.
 shared-library-lacks-prerequisites [usr/lib/asterisk/modules/*.so]
 shared-library-lacks-prerequisites [usr/lib/libasteriskssl.so.1]
-# res_curl only initialises libcurl; it calls no libc function directly.
+# res_curl solo inicializa libcurl; no llama directamente a ninguna función de libc.
 library-not-linked-against-libc [usr/lib/asterisk/modules/res_curl.so]
-# Upstream debug helpers, run by bash at run time: ast_coredumper enables extglob before
-# the line "bash -n" rejects; ast_loggrabber carries a Python program after its shell
-# part (marker @@@SCRIPTSTART@@@), which it extracts and runs with python3.
+# Auxiliares de depuración del origen, ejecutados por bash en tiempo de ejecución: ast_coredumper habilita extglob antes de
+# la línea que "bash -n" rechaza; ast_loggrabber lleva un programa de Python tras su parte
+# de shell (marcador @@@SCRIPTSTART@@@), que extrae y ejecuta con python3.
 shell-script-fails-syntax-check [var/lib/asterisk/scripts/ast_coredumper]
 shell-script-fails-syntax-check [var/lib/asterisk/scripts/ast_loggrabber]
-# Upstream helpers without a manual page: rasterisk is "asterisk -r" (asterisk(8)),
-# astcanary is started by asterisk itself, astversion prints the installed version.
+# Auxiliares del origen sin página de manual: rasterisk es "asterisk -r" (asterisk(8)),
+# astcanary lo inicia el propio asterisk, astversion imprime la versión instalada.
 no-manual-page [usr/sbin/astcanary]
 no-manual-page [usr/sbin/astversion]
 no-manual-page [usr/sbin/rasterisk]
-# Upstream configuration sample written in ISO-8859-1; shipped unchanged as documentation.
+# Muestra de configuración del origen escrita en ISO-8859-1; se distribuye sin cambios como documentación.
 national-encoding [usr/share/doc/tlania-asterisk/samples/minivm.conf]

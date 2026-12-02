@@ -1,20 +1,20 @@
 #!/bin/sh
-# preinst of tlania-asterisk (FX-74)
+# preinst de tlania-asterisk
 set -e
 
-# Up to 24.0.0-9, /etc/asterisk/logger.conf was a conffile. tlaniaPBX (install_amp, logfiles
-# module) replaces it with a symlink into its module directory, and dpkg then left
-# logger.conf.dpkg-new behind on every upgrade. Since 24.0.0-10 the package ships the default in
-# /usr/share/tlania-asterisk and postinst copies it when /etc/asterisk/logger.conf is missing.
-# For dpkg to forget the old conffile without touching what the system has there (the PBX
-# symlink, or a file the administrator edited), that logger.conf steps aside while the new
-# version is unpacked (dpkg drops a conffile the new version does not ship when it is not on
-# disk) and postinst configure puts it back; postrm abort-install/abort-upgrade does the same
-# if the unpack fails. dpkg-maintscript-helper rm_conffile is not used: it renames an edited
-# conffile, the symlink included, to logger.conf.dpkg-bak and Asterisk loses its logger.conf.
-# The asterisk user can write /etc/asterisk: nothing with a fixed name there is trusted or
-# followed. The file set aside goes to a directory only root can write (rename, which moves a
-# symlink as a symlink), and a stale copy there is replaced by what /etc/asterisk now holds.
+# Hasta 24.0.0-9, /etc/asterisk/logger.conf era un conffile. install_amp de tlaniaPBX (módulo
+# logfiles) lo reemplaza por un enlace simbólico hacia el directorio de su módulo, y dpkg dejaba entonces
+# logger.conf.dpkg-new en cada actualización. Desde 24.0.0-10 el paquete incluye el valor predeterminado en
+# /usr/share/tlania-asterisk y postinst lo copia cuando falta /etc/asterisk/logger.conf.
+# Para que dpkg olvide el conffile anterior sin tocar lo que el sistema tiene allí (el enlace simbólico
+# de la PBX, o un archivo que el administrador editó), ese logger.conf se aparta mientras se desempaqueta la nueva
+# versión (dpkg descarta un conffile que la nueva versión no incluye cuando no está en
+# disco) y postinst configure lo devuelve; postrm abort-install/abort-upgrade hace lo mismo
+# si el desempaquetado falla. No se usa dpkg-maintscript-helper rm_conffile: renombra un conffile
+# editado, enlace simbólico incluido, a logger.conf.dpkg-bak y Asterisk pierde su logger.conf.
+# El usuario asterisk puede escribir en /etc/asterisk: nada con un nombre fijo allí es de confianza ni
+# se sigue. El archivo apartado va a un directorio donde solo root puede escribir (rename, que mueve un
+# enlace simbólico como enlace simbólico), y una copia obsoleta allí se reemplaza por lo que /etc/asterisk contiene ahora.
 LOGGER=${DPKG_ROOT:-}/etc/asterisk/logger.conf
 KEEPDIR=${DPKG_ROOT:-}/var/lib/tlania-asterisk
 KEEP=$KEEPDIR/logger.conf.keep
@@ -29,8 +29,8 @@ case "$1" in
                 rm -rf "$KEEP"
                 mv -fT "$LOGGER" "$KEEP"
             fi
-            # the shipped default that those upgrades left next to the symlink, never read
-            # (unlink: a symlink there is removed, not followed)
+            # el valor predeterminado incluido que esas actualizaciones dejaron junto al enlace simbólico, nunca leído
+            # (unlink: un enlace simbólico allí se elimina, no se sigue)
             rm -f "$LOGGER.dpkg-new" || true
         fi
         ;;

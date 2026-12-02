@@ -1,25 +1,25 @@
 #!/bin/sh
-# Prepares the Debian source tree of tlania-asterisk (format 3.0 (quilt), decision D41):
-# the upstream tarballs named in sources/tlania-asterisk.sha256 become the orig tarballs,
-# byte for byte, after their SHA-256 is checked.
+# Prepara el árbol de fuentes de Debian de tlania-asterisk (formato 3.0 (quilt)):
+# los tarballs originales nombrados en sources/tlania-asterisk.sha256 se convierten en los tarballs orig,
+# byte por byte, una vez verificado su SHA-256.
 #
 #   sources/get-orig.sh OUTDIR [CACHEDIR]
 #
-# For every line of sources/tlania-asterisk.sha256 the tarball is taken from CACHEDIR
-# (default OUTDIR/upstream) or downloaded there, then `sha256sum --check --strict` runs on
-# all of them; any mismatch stops the script before anything else is written. Then:
+# Para cada línea de sources/tlania-asterisk.sha256 el tarball se toma de CACHEDIR
+# (por omisión OUTDIR/upstream) o se descarga allí; luego `sha256sum --check --strict` se ejecuta sobre
+# todos; cualquier diferencia detiene el script antes de escribir cualquier otra cosa. Después:
 #   OUTDIR/tlania-asterisk_<V>.orig.tar.gz             asterisk-<V>.tar.gz
-#   OUTDIR/tlania-asterisk_<V>.orig-pjproject.tar.bz2  pjproject (bundled, D27)
-#   OUTDIR/tlania-asterisk_<V>.orig-sounds-en.tar.gz   core sounds, English, GSM
-#   OUTDIR/tlania-asterisk_<V>.orig-moh.tar.gz         music on hold, WAV
-#   OUTDIR/tlania-asterisk-<V>/                        the unpacked tree plus debian/
-# <V> is the upstream part of the version in debian/changelog. The unpacked tree is
-# laid out as dpkg-source -x lays it out (a component tarball with a single top
-# directory is unpacked without it). After this step the build needs no network:
+#   OUTDIR/tlania-asterisk_<V>.orig-pjproject.tar.bz2  pjproject (incluido)
+#   OUTDIR/tlania-asterisk_<V>.orig-sounds-en.tar.gz   sonidos base, inglés, GSM
+#   OUTDIR/tlania-asterisk_<V>.orig-moh.tar.gz         música en espera, WAV
+#   OUTDIR/tlania-asterisk-<V>/                        el árbol desempaquetado más debian/
+# <V> es la parte upstream de la versión en debian/changelog. El árbol desempaquetado se
+# organiza como lo hace dpkg-source -x (un tarball de componente con un solo directorio
+# superior se desempaqueta sin él). Después de este paso la compilación no necesita red:
 #   cd OUTDIR/tlania-asterisk-<V> && dpkg-buildpackage -us -uc
 #
-# The Spanish sounds (the voice of Tania) are the source package tlania-sounds-es-mx since
-# 24.0.0-7 (FX-29); its own sources/get-orig.sh fetches them.
+# Los sonidos en español (la voz de Tania) son el paquete fuente tlania-sounds-es-mx desde
+# 24.0.0-7; su propio sources/get-orig.sh los descarga.
 set -eu
 
 top=$(cd "$(dirname "$0")/.." && pwd)
@@ -48,12 +48,12 @@ url_of() {
     esac
 }
 
-# download $1 (a file name) from $2 (its URL) to $3
+# descarga $1 (un nombre de archivo) desde $2 (su URL) hacia $3
 fetch() {
     curl -fsSL --retry 5 --retry-delay 5 -o "$3" "$2"
 }
 
-# Debian name of each upstream tarball (main tarball or component)
+# Nombre en Debian de cada tarball upstream (tarball principal o componente)
 orig_of() {
     case $1 in
         "asterisk-$upstream.tar.gz") echo "tlania-asterisk_$upstream.orig.tar.gz" ;;
@@ -83,7 +83,7 @@ done
 tree=$out/tlania-asterisk-$upstream
 rm -rf "$tree"
 mkdir -p "$tree"
-# Unpack like dpkg-source: a single top directory is stripped, anything else is kept.
+# Desempaqueta como dpkg-source: se quita un único directorio superior; cualquier otro caso se conserva.
 unpack() {
     tarball=$1 dest=$2
     mkdir -p "$dest"

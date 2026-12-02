@@ -2,18 +2,18 @@ Format: https://www.debian.org/doc/packaging-manuals/copyright-format/1.0/
 Upstream-Name: Asterisk
 Upstream-Contact: Sangoma Technologies <legal@sangoma.com>
 Source: https://downloads.asterisk.org/pub/telephony/asterisk/releases/
-Comment: Orig tarballs (unchanged upstream bytes, SHA-256 in sources/tlania-asterisk.sha256
- of the packaging repository): asterisk-24.0.0.tar.gz (main), pjproject-2.17.tar.bz2
- (component "pjproject", from https://github.com/asterisk/third-party, as the Asterisk
- build downloads it), asterisk-core-sounds-en-gsm-1.6.1.tar.gz (component "sounds-en")
- and asterisk-moh-opsound-wav-2.03.tar.gz (component "moh") from
- https://downloads.asterisk.org/pub/telephony/sounds/releases/. The Spanish sounds (the
- voice of Tania) are the source package tlania-sounds-es-mx since 24.0.0-7.
+Comment: Tarballs orig (bytes del origen sin modificar, SHA-256 en sources/tlania-asterisk.sha256
+ del repositorio de empaquetado): asterisk-24.0.0.tar.gz (principal), pjproject-2.17.tar.bz2
+ (componente "pjproject", de https://github.com/asterisk/third-party, tal como lo descarga la
+ construcción de Asterisk), asterisk-core-sounds-en-gsm-1.6.1.tar.gz (componente "sounds-en")
+ y asterisk-moh-opsound-wav-2.03.tar.gz (componente "moh") de
+ https://downloads.asterisk.org/pub/telephony/sounds/releases/. Los sonidos en español (la
+ voz de Tania) son el paquete fuente tlania-sounds-es-mx desde la versión 24.0.0-7.
  .
- Asterisk is distributed under the GNU GPL version 2 with the exceptions stated in its
- LICENSE file: permission to link with OpenSSL, OpenH323, UniMRCP and the UW IMAP
- Toolkit, and the statement that applications using AMI, AGI and ARI are not derivative
- works. The 'Asterisk' name and logos are trademarks of Sangoma US Inc.
+ Asterisk se distribuye bajo la GNU GPL versión 2 con las excepciones indicadas en su
+ archivo LICENSE: permiso para enlazar con OpenSSL, OpenH323, UniMRCP y el UW IMAP
+ Toolkit, y la declaración de que las aplicaciones que usan AMI, AGI y ARI no son
+ obras derivadas. El nombre y los logotipos de 'Asterisk' son marcas registradas de Sangoma US Inc.
 
 Files: *
 Copyright: 1999-2025 Sangoma Technologies Corporation and others
@@ -49,8 +49,8 @@ License: CC-BY-SA-3.0
 
 Files: debian/*
 Copyright: 2026 Evert Daniel Romero Garrido
-Comment: Packaging of the Tlania distribution, which derives from Issabel (Issabel
- Foundation and contributors), itself derived from Elastix (PaloSanto Solutions S.A.).
+Comment: Empaquetado de la distribución Tlania, que deriva de Issabel (Issabel
+ Foundation y colaboradores), a su vez derivada de Elastix (PaloSanto Solutions S.A.).
 License: GPL-2.0-only
 
 License: GPL-2.0-only with Asterisk-linking-protocols exception

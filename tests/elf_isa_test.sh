@@ -1,22 +1,22 @@
 #!/bin/bash
-# x86-64-v1 check of the built tlania-asterisk packages (D22, S-AST): disassembles every
-# ELF file of every .deb with objdump and fails on any instruction above the x86-64
-# baseline (SSE3/SSSE3/SSE4.x/POPCNT/CMPXCHG16B of v2, AVX/BMI/MOVBE/FMA of v3, AVX-512,
-# and AES/PCLMUL/SHA/RDRAND, which qemu64 lacks too).
-# Positive control first: an object assembled here with one instruction of each class
-# must be flagged for every one of them, otherwise the scan itself is broken.
+# Verificación de x86-64-v1 de los paquetes construidos de tlania-asterisk: desensambla cada
+# archivo ELF de cada .deb con objdump y falla ante cualquier instrucción por encima de la línea base
+# x86-64 (SSE3/SSSE3/SSE4.x/POPCNT/CMPXCHG16B de v2, AVX/BMI/MOVBE/FMA de v3, AVX-512,
+# y AES/PCLMUL/SHA/RDRAND, que qemu64 tampoco tiene).
+# Primero un control positivo: un objeto ensamblado aquí con una instrucción de cada clase
+# debe ser señalado por cada una de ellas; de lo contrario, el propio escaneo está roto.
 #
-# Usage: TLANIA_DEB_DIR=<dir with the .deb files> tests/elf_isa_test.sh
-#        (or the directory as first argument). Needs binutils (objdump, as).
-# tzcnt is reported apart: GCC emits "rep bsf" for generic x86-64 (it runs as bsf on CPUs
-# without BMI1) and objdump prints that encoding as tzcnt; it is legal on v1.
+# Uso: TLANIA_DEB_DIR=<directorio con los archivos .deb> tests/elf_isa_test.sh
+#        (o el directorio como primer argumento). Requiere binutils (objdump, as).
+# tzcnt se reporta aparte: GCC emite "rep bsf" para x86-64 genérico (se ejecuta como bsf en CPU
+# sin BMI1) y objdump imprime esa codificación como tzcnt; es legal en v1.
 set -uo pipefail
 dir=${1:-${TLANIA_DEB_DIR:-}}
 [ -n "$dir" ] && [ -d "$dir" ] || { echo "FAIL: TLANIA_DEB_DIR is not set or not a directory"; exit 1; }
 command -v objdump >/dev/null && command -v as >/dev/null || { echo "FAIL: objdump/as (binutils) not installed"; exit 1; }
 tmp=$(mktemp -d); trap 'rm -rf "$tmp"' EXIT
 
-# instruction mnemonics (after prefixes) that need more than x86-64-v1
+# mnemónicos de instrucciones (después de los prefijos) que necesitan más que x86-64-v1
 above_v1='^(v[a-z0-9]+|popcnt|crc32[bwlq]?|cmpxchg16b|lddqu|hadd[ps][sd]|hsub[ps][sd]|addsubp[sd]|movddup|movs[hl]dup|fisttp[sl]?|monitor|mwait'\
 '|pshufb|palignr|phadd[swd]+|phsub[swd]+|pmaddubsw|pmulhrsw|psign[bwd]|pabs[bwd]'\
 '|ptest|pblend[vwb]+|blendv?p[sd]|pmulld|pmuldq|pmin(sb|sd|uw|ud)|pmax(sb|sd|uw|ud)|pextr[bdq]|pinsr[bdq]|pmov[sz]x[bwdq]+'\
@@ -24,7 +24,7 @@ above_v1='^(v[a-z0-9]+|popcnt|crc32[bwlq]?|cmpxchg16b|lddqu|hadd[ps][sd]|hsub[ps
 '|pcmp[ei]str[im]|pcmpgtq|movbe|lzcnt|andn|bextr|blsi|blsmsk|blsr|bzhi|mulx|pdep|pext|rorx|sarx|shlx|shrx'\
 '|aes[a-z0-9]*|pclmul[a-z]*|sha(1|256)[a-z0-9]*|rdrand|rdseed|adcx|adox|xgetbv|kmov[bwdq]|kand[a-z]*)$'
 
-# prints "<mnemonic>" for each instruction of an ELF file (prefixes skipped)
+# imprime "<mnemónico>" por cada instrucción de un archivo ELF (se omiten los prefijos)
 mnemonics() {
     objdump -d --no-show-raw-insn "$1" 2>/dev/null | awk -F'\t' '
         NF >= 2 && $1 ~ /^ *[0-9a-f]+:$/ {
@@ -34,7 +34,7 @@ mnemonics() {
         }'
 }
 
-# --- positive control ------------------------------------------------------------------
+# --- control positivo ------------------------------------------------------------------
 cat > "$tmp/probe.s" <<'EOF'
     .text
     popcnt %rdi, %rax
@@ -63,7 +63,7 @@ else
     echo "FAIL control: flagged $hits of 13, unflagged: $legal"; exit 1
 fi
 
-# --- scan of the packages ----------------------------------------------------------------
+# --- escaneo de los paquetes ----------------------------------------------------------------
 n_deb=0 n_elf=0 n_insn=0 bad_files=0 tz_files=0
 for deb in "$dir"/*.deb; do
     [ -f "$deb" ] || continue

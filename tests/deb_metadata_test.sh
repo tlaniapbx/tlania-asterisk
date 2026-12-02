@@ -1,11 +1,11 @@
 #!/bin/bash
-# Metadata of the built tlania-asterisk .deb packages (port of the EL10 rpm_metadata_test.sh):
-# relations, file lists, owners set by the maintainer scripts, the paths other packages rely
-# on and the maintainer-script behaviour fixed by D45/D46 (no stop or restart on upgrade).
-# Reads only the built packages (dpkg-deb -f, -c, -e, -x); no spec or debian/ parsing.
+# Metadatos de los paquetes .deb construidos de tlania-asterisk (adaptación de rpm_metadata_test.sh de EL10):
+# relaciones, listas de archivos, propietarios establecidos por los scripts de mantenedor, las rutas de las que dependen otros paquetes
+# y el comportamiento de los scripts de mantenedor (sin detener ni reiniciar al actualizar).
+# Solo lee los paquetes construidos (dpkg-deb -f, -c, -e, -x); sin analizar spec ni debian/.
 #
-# Usage: TLANIA_DEB_DIR=<dir with the .deb files> tests/deb_metadata_test.sh
-#        (or the directory as first argument). Fails, never skips, without packages.
+# Uso: TLANIA_DEB_DIR=<directorio con los archivos .deb> tests/deb_metadata_test.sh
+#        (o el directorio como primer argumento). Falla, nunca omite, si no hay paquetes.
 set -uo pipefail
 dir=${1:-${TLANIA_DEB_DIR:-}}
 [ -n "$dir" ] && [ -d "$dir" ] || { echo "FAIL: TLANIA_DEB_DIR is not set or not a directory"; exit 1; }
@@ -23,8 +23,8 @@ echo "tlania-asterisk $version"
 
 declare -A arch=( [tlania-asterisk]=amd64 [tlania-asterisk-dev]=amd64 [tlania-asterisk-odbc]=amd64
     [tlania-asterisk-dahdi]=amd64 [tlania-asterisk-sounds-core-en]=all [tlania-asterisk-moh]=all )
-# FX-29: the Spanish sets (voice of Tania) come from their own source package,
-# tlania-sounds-es-mx, since 24.0.0-7; this source no longer builds them
+# los juegos en español (la voz de Tania) provienen de su propio paquete fuente,
+# tlania-sounds-es-mx, desde 24.0.0-7; este código fuente ya no los construye
 for p in tlania-asterisk-sounds-core-es tlania-asterisk-sounds-extra-es; do
     [ -n "$(deb_of "$p" all)" ] && bad "$p still built here (it belongs to tlania-sounds-es-mx)" \
         || ok "$p not built here (tlania-sounds-es-mx)"
@@ -36,7 +36,7 @@ for p in "${!arch[@]}"; do
         [ "$(dpkg-deb -f "$d" Version)" = "$version" ] && ok "$p version $version" || bad "$p version differs"
         dpkg-deb -c "$d" | awk '{print $2"\t"$6}' | sed 's|\t\./|\t/|; s|/$||' > "$tmp/$p.list"
         cut -f2 "$tmp/$p.list" > "$tmp/$p.paths"
-        # symlinks: "<link>\t<target>" (FX-60)
+        # symlinks: "<link>\t<target>"
         dpkg-deb -c "$d" | awk '$1 ~ /^l/ && $7 == "->" {print $6"\t"$8}' | sed 's|^\./|/|' > "$tmp/$p.links"
         mkdir -p "$tmp/$p.ctl"; dpkg-deb -e "$d" "$tmp/$p.ctl"
     else
@@ -44,11 +44,11 @@ for p in "${!arch[@]}"; do
         : > "$tmp/$p.list"; : > "$tmp/$p.paths"; : > "$tmp/$p.links"; mkdir -p "$tmp/$p.ctl"
     fi
 done
-# path list of a package (a file, not a pipe: grep -q would SIGPIPE the writer under pipefail)
+# lista de rutas de un paquete (un archivo, no una tubería: grep -q enviaría SIGPIPE al escritor bajo pipefail)
 paths() { printf '%s' "$tmp/$1.paths"; }
 field() { dpkg-deb -f "$(deb_of "$1" "${arch[$1]}")" "$2" 2>/dev/null; }
 
-# relations (D27): replaces any "asterisk" package, never next to one
+# relaciones: reemplaza cualquier paquete "asterisk", nunca conviven
 prov=$(field tlania-asterisk Provides)
 grep -qE "(^|, )asterisk \(= $(sed 's/[.+~]/\\&/g' <<<"$version")\)" <<<"$prov" \
     && ok "Provides asterisk (= $version)" || bad "Provides: $prov"
@@ -71,7 +71,7 @@ done
 grep -qiE '(^|, )(issabel|elastix)' <<<"$(for p in "${!arch[@]}"; do for f in Provides Replaces Breaks Conflicts; do field "$p" "$f"; done; done)" \
     && bad "a relation names issabel-*/elastix-* (R3)" || ok "no issabel/elastix relations (R3)"
 
-# paths (D27, S-AST): one module directory, no EL or multiarch library path
+# rutas: un solo directorio de módulos, sin rutas de bibliotecas de EL ni multiarch
 for p in /usr/sbin/asterisk /usr/sbin/rasterisk $moddir/chan_pjsip.so $moddir/res_pjsip.so \
          $moddir/app_confbridge.so $moddir/app_mixmonitor.so $moddir/res_fax_spandsp.so \
          /usr/lib/libasteriskpj.so.2 /usr/lib/libasteriskssl.so.1 \
@@ -89,8 +89,8 @@ grep -qE '^/(var/)?run(/|$)' <<<"$all" && bad "ships /run or /var/run (tmpfiles.
 grep -qE '^/(usr/local|tftpboot|etc/init\.d)(/|$)' <<<"$all" && bad "path under /usr/local, /tftpboot or /etc/init.d (R9)" \
     || ok "nothing under /usr/local, /tftpboot, /etc/init.d (R9)"
 grep -qE '\.(a|la)$' <<<"$all" && bad "static archive or libtool file shipped" || ok "no .a/.la files"
-# FX-60: no symlink points to a path that none of these packages ships (CHANGES.md ->
-# ChangeLogs/ChangeLog-24.0.0.md was one: the upstream changelog is changelog.gz instead)
+# ningún enlace simbólico apunta a una ruta que ninguno de estos paquetes incluya (CHANGES.md ->
+# ChangeLogs/ChangeLog-24.0.0.md era uno: el changelog del origen es changelog.gz en su lugar)
 dangling=$(cat "$tmp"/*.links | while IFS=$'\t' read -r l t; do
     case $t in /*) r=$t ;; *) r=$(dirname "$l")/$t ;; esac
     r=$(realpath -m -s "$r")
@@ -103,19 +103,19 @@ for p in "${!arch[@]}"; do
         || bad "$p lacks /usr/share/doc/$p/changelog.gz"
 done
 etc=$(grep '^/etc/asterisk/' "$(paths tlania-asterisk)" | sort | xargs)
-# FX-74: logger.conf is the PBX's (tlaniaPBX links it to its logfiles module): no conffile, or
-# dpkg leaves logger.conf.dpkg-new next to that symlink on every upgrade; postinst copies the
-# default from /usr/share/tlania-asterisk when /etc/asterisk/logger.conf is missing
+# logger.conf es de la PBX (tlaniaPBX lo enlaza a su módulo logfiles): no es un conffile, o
+# dpkg deja logger.conf.dpkg-new junto a ese enlace simbólico en cada actualización; postinst copia el
+# valor predeterminado desde /usr/share/tlania-asterisk cuando falta /etc/asterisk/logger.conf
 [ "$etc" = "/etc/asterisk/asterisk.conf /etc/asterisk/modules.conf" ] \
     && ok "/etc/asterisk holds only the startup configs asterisk.conf and modules.conf" || bad "/etc/asterisk content: $etc"
 [ "$(sort "$tmp/tlania-asterisk.ctl/conffiles" 2>/dev/null | xargs)" = \
   "/etc/asterisk/asterisk.conf /etc/asterisk/modules.conf /etc/logrotate.d/asterisk" ] \
     && ok "conffiles = asterisk.conf, modules.conf + logrotate (logger.conf is none, FX-74)" || bad "conffiles: $(xargs < "$tmp/tlania-asterisk.ctl/conffiles")"
 grep -qxF /var/spool/asterisk/voicemail/default && bad "ships the demo mailbox" "$(paths tlania-asterisk)" || ok "no demo mailbox"
-# owners in the archive are root (Rules-Requires-Root: no, R7); asterisk ownership comes from postinst
+# los propietarios en el archivo son root (Rules-Requires-Root: no); la propiedad de asterisk proviene de postinst
 grep -qv '^root/root' "$tmp/tlania-asterisk.list" && bad "non-root owner recorded in the archive" || ok "archive owners all root/root (R7)"
 
-# module split: core = main package; ODBC and DAHDI modules in their own packages, nowhere else
+# división de módulos: core = paquete principal; los módulos ODBC y DAHDI en sus propios paquetes, en ningún otro lugar
 odbc="cdr_adaptive_odbc.so cdr_odbc.so cel_odbc.so func_odbc.so res_config_odbc.so res_odbc.so res_odbc_transaction.so"
 dahdi="app_flash.so chan_dahdi.so codec_dahdi.so res_timing_dahdi.so"
 mods() { sed -n "s|^$moddir/\([^/]*\.so\)$|\1|p" "$(paths "$1")" | sort; }
@@ -128,7 +128,7 @@ for m in $odbc $dahdi; do grep -qxF "$m" <<<"$core" && { bad "main package ships
 n=$(mods tlania-asterisk | wc -l)
 [ "$n" -gt 250 ] && ok "main package ships $n modules" || bad "main package ships only $n modules"
 
-# -dev: headers, link names, and the build options prove BUILD_NATIVE was off (S-AST)
+# -dev: encabezados, nombres de enlace y las opciones de construcción demuestran que BUILD_NATIVE estaba desactivado
 for p in /usr/include/asterisk.h /usr/include/asterisk/buildopts.h /usr/lib/libasteriskpj.so /usr/lib/libasteriskssl.so; do
     grep -qxF "$p" "$(paths tlania-asterisk-dev)" && ok "-dev ships $p" || bad "-dev lacks $p"
 done
@@ -140,13 +140,13 @@ if [ -n "$dev" ]; then
         || bad "buildopts: ${opts:-missing}"
 fi
 
-# sounds and music on hold
+# sonidos y música en espera
 grep -qxF /var/lib/asterisk/sounds/en/hello-world.gsm "$(paths tlania-asterisk-sounds-core-en)" && ok "sounds-core-en ships en/hello-world.gsm" || bad "sounds-core-en content"
-# FX-29: no package of this source ships Spanish prompts (tlania-sounds-es-mx does)
+# ningún paquete de este código fuente incluye avisos en español (tlania-sounds-es-mx sí)
 grep -l '^/var/lib/asterisk/sounds/es/' "$tmp"/*.paths >/dev/null 2>&1 \
     && bad "Spanish prompts in: $(grep -l '^/var/lib/asterisk/sounds/es/' "$tmp"/*.paths | xargs -n1 basename | xargs)" \
     || ok "no Spanish prompts in this source's packages"
-# default language: asterisk.conf (conffile) sets Spanish
+# idioma predeterminado: asterisk.conf (conffile) establece español
 if [ -n "$main" ]; then
     dpkg-deb --fsys-tarfile "$main" | tar -xO ./etc/asterisk/asterisk.conf > "$tmp/asterisk.conf"
     grep -qE '^defaultlanguage = es( |$)' "$tmp/asterisk.conf" && ok "asterisk.conf: defaultlanguage = es" \
@@ -154,7 +154,7 @@ if [ -n "$main" ]; then
 fi
 grep -qE '^/var/lib/asterisk/moh/[^/]+\.wav$' "$(paths tlania-asterisk-moh)" && ok "moh ships WAV files" || bad "moh content"
 
-# maintainer scripts: POSIX sh, set -e, every case handled (R4); D46: no stop/restart on upgrade
+# scripts de mantenedor: POSIX sh, set -e, todos los casos manejados; sin detener ni reiniciar al actualizar
 ctl=$tmp/tlania-asterisk.ctl
 for s in preinst postinst prerm postrm; do
     [ -f "$ctl/$s" ] || continue
@@ -163,7 +163,7 @@ for s in preinst postinst prerm postrm; do
     grep -qx 'set -e' "$ctl/$s" && ok "$s set -e" || bad "$s lacks set -e"
 done
 grep -q 'systemd-sysusers' "$ctl/postinst" && ok "postinst creates the asterisk user" || bad "postinst lacks systemd-sysusers"
-# the user must exist before the first chown/statoverride
+# el usuario debe existir antes del primer chown/statoverride
 u=$(grep -n '^[[:space:]]*systemd-sysusers ' "$ctl/postinst" | head -1 | cut -d: -f1)
 s=$(grep -n 'dpkg-statoverride --add' "$ctl/postinst" | head -1 | cut -d: -f1)
 [ -n "$u" ] && [ -n "$s" ] && [ "$u" -lt "$s" ] && ok "user created before ownership is set" || bad "user/ownership order (sysusers line ${u:-none}, statoverride line ${s:-none})"
@@ -177,7 +177,7 @@ else
 fi
 grep -q 'restart-pending' "$ctl/postinst" && ok "postinst leaves the restart-pending flag (D46)" || bad "no restart-pending flag"
 grep -q 'deb-systemd-invoke start' "$ctl/postinst" && ok "postinst starts asterisk on install" || bad "postinst never starts asterisk"
-# statoverride list: postinst adds, postrm (purge) removes the same paths; all shipped
+# lista de statoverride: postinst agrega y postrm (purge) elimina las mismas rutas; todas incluidas
 in_post=$(sed -n 's|^0[0-7][0-7][0-7] \(/.*\)$|\1|p' "$ctl/postinst" | sort)
 in_rm=$(sed -n '/<<.LIST./,/^LIST$/{/^\//p}' "$ctl/postrm" | sort)
 [ -n "$in_post" ] && [ "$in_post" = "$in_rm" ] && ok "postinst and postrm statoverride lists match ($(wc -l <<<"$in_post") paths)" \

@@ -1,4 +1,4 @@
-# /run/asterisk exists from boot, so tools that look for the control socket or the
-# pid file find the directory even while Asterisk is stopped (the unit's
-# RuntimeDirectory= creates and removes it around the service itself).
+# /run/asterisk existe desde el arranque, de modo que las herramientas que buscan el socket de control o el
+# archivo pid encuentran el directorio incluso mientras Asterisk está detenido (el
+# RuntimeDirectory= de la unidad lo crea y lo elimina alrededor del propio servicio).
 d /run/asterisk 0755 asterisk asterisk -
