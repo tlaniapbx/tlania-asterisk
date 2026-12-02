@@ -1,19 +1,19 @@
 #!/usr/bin/make -f
-# tlania-asterisk: Asterisk 24 LTS with bundled pjproject for Tlania on Debian 13.
-# Configure options and the menuselect line are the ones of the EL10 RPM (D8, D27,
-# docs/debian/spikes/S-AST.md), minus --libdir=/usr/lib64. Runs without network:
-# pjproject comes from the "pjproject" component tarball, the English sounds and the music
-# on hold from the "sounds-en" and "moh" component tarballs (D41). The Spanish sounds (the
-# voice of Tania, T15.7) are the source package tlania-sounds-es-mx since 24.0.0-7 (FX-29).
+# tlania-asterisk: Asterisk 24 LTS con pjproject incluido para Tlania en Debian 13.
+# Las opciones de configure y la línea de menuselect son las del RPM de EL10,
+# sin --libdir=/usr/lib64. Se ejecuta sin red:
+# pjproject proviene del tarball del componente "pjproject"; los sonidos en inglés y la música
+# en espera, de los tarballs de los componentes "sounds-en" y "moh". Los sonidos en español (la
+# voz de Tania) son el paquete fuente tlania-sounds-es-mx desde la versión 24.0.0-7.
 
 include /usr/share/dpkg/pkg-info.mk
 
 export DEB_BUILD_MAINT_OPTIONS = hardening=+all
-# no CPU-specific code generation: Debian amd64 baseline (x86-64-v1, D22)
+# sin generación de código específica de CPU: línea base amd64 de Debian (x86-64-v1)
 export DEB_CFLAGS_MAINT_STRIP = -march=native -mtune=native
 
-# Library directory: plain /usr/lib, as upstream installs it (no multiarch, S-AST).
-# Every module path below derives from it.
+# Directorio de bibliotecas: /usr/lib simple, como lo instala el origen (sin multiarch).
+# Todas las rutas de módulos más abajo se derivan de él.
 ASTLIBDIR := /usr/lib
 ASTMODDIR := $(ASTLIBDIR)/asterisk/modules
 
@@ -21,13 +21,13 @@ PJPROJECT_VERSION := $(shell sed -n 's/^PJPROJECT_VERSION=//p' third-party/versi
 EXTERNALS_CACHE := $(CURDIR)/debian/externals-cache
 TMP := $(CURDIR)/debian/tmp
 DOCDIR := /usr/share/doc/tlania-asterisk
-# configuration files Asterisk needs to start on a fresh system: asterisk.conf and modules.conf
-# are conffiles in /etc/asterisk; logger.conf goes to /usr/share/tlania-asterisk and postinst
-# copies it when missing (FX-74, below). Every other sample goes to $(DOCDIR)/samples
-# (tlaniaPBX install_amp writes the real ones)
+# archivos de configuración que Asterisk necesita para iniciar en un sistema nuevo: asterisk.conf y modules.conf
+# son conffiles en /etc/asterisk; logger.conf va a /usr/share/tlania-asterisk y postinst
+# lo copia cuando falta (véase más abajo). Todas las demás muestras van a $(DOCDIR)/samples
+# (install_amp de tlaniaPBX escribe las reales)
 STARTUP_CONFIGS := asterisk.conf modules.conf logger.conf
-# modules split into their own packages; the build fails if another module links the
-# same libraries (see override_dh_install)
+# módulos separados en sus propios paquetes; la construcción falla si otro módulo enlaza las
+# mismas bibliotecas (véase override_dh_install)
 ODBC_MODULES := cdr_adaptive_odbc cdr_odbc cel_odbc func_odbc res_config_odbc res_odbc res_odbc_transaction
 DAHDI_MODULES := app_flash chan_dahdi codec_dahdi res_timing_dahdi
 
@@ -36,7 +36,7 @@ MAKEFLAGS_AST := NOISY_BUILD=1 OPTIMIZE= DEBUG=
 %:
 	dh $@
 
-# configure.ac needs Asterisk's own bootstrap.sh; the shipped configure is used as is
+# configure.ac necesita el bootstrap.sh propio de Asterisk; se usa el configure incluido tal cual
 override_dh_autoreconf:
 
 override_dh_auto_clean:
@@ -45,13 +45,13 @@ override_dh_auto_clean:
 	rm -f menuselect.makeopts
 
 override_dh_auto_configure:
-	# bundled pjproject from the component tarball, patched exactly as the Asterisk
-	# build does after a download (third-party/pjproject/Makefile, source/.unpacked)
+	# pjproject incluido desde el tarball del componente, parchado exactamente como lo hace la construcción de Asterisk
+	# después de una descarga (third-party/pjproject/Makefile, source/.unpacked)
 	rm -rf third-party/pjproject/source
 	cp -a pjproject third-party/pjproject/source
 	third-party/apply_patches $(CURDIR)/third-party/pjproject/patches $(CURDIR)/third-party/pjproject/source
-	# the download rule only needs its target to exist and be as new as versions.mak;
-	# the placeholder is never read because source/.unpacked is newer
+	# la regla de descarga solo necesita que su destino exista y sea tan nuevo como versions.mak;
+	# el marcador nunca se lee porque source/.unpacked es más nuevo
 	mkdir -p $(EXTERNALS_CACHE)
 	: > $(EXTERNALS_CACHE)/pjproject-$(PJPROJECT_VERSION).tar.bz2
 	touch -r third-party/versions.mak $(EXTERNALS_CACHE)/pjproject-$(PJPROJECT_VERSION).tar.bz2
@@ -66,14 +66,14 @@ override_dh_auto_build:
 	    --enable func_odbc \
 	    --disable-category MENUSELECT_CORE_SOUNDS --disable-category MENUSELECT_MOH \
 	    --disable-category MENUSELECT_EXTRA_SOUNDS menuselect.makeopts
-	# BUILD_NATIVE is on by default upstream (S-AST): fail if it survived
+	# BUILD_NATIVE está activado por omisión en el origen: falla si sobrevivió
 	if grep -E '^MENUSELECT_CFLAGS=.*BUILD_NATIVE' menuselect.makeopts; then \
 	    echo "BUILD_NATIVE is still enabled" >&2; exit 1; fi
 	dh_auto_build -- $(MAKEFLAGS_AST)
 	if grep -q BUILD_NATIVE include/asterisk/buildopts.h; then \
 	    echo "buildopts.h has BUILD_NATIVE" >&2; exit 1; fi
 
-# upstream tests need the test framework (TEST_FRAMEWORK), not part of this build
+# las pruebas del origen necesitan el marco de pruebas (TEST_FRAMEWORK), que no forma parte de esta construcción
 override_dh_auto_test:
 
 override_dh_auto_install:
@@ -88,41 +88,41 @@ override_dh_auto_install:
 	        *) mv "$$f" $(TMP)$(DOCDIR)/samples/ ;; \
 	    esac; \
 	done
-	# FX-74: logger.conf is not a conffile. tlaniaPBX (install_amp, logfiles module) replaces
-	# it with a symlink into its module directory, and dpkg then left logger.conf.dpkg-new on
-	# every upgrade. The default is kept here; postinst puts it in /etc/asterisk when missing.
+	# logger.conf no es un conffile. install_amp de tlaniaPBX (módulo logfiles) lo reemplaza
+	# por un enlace simbólico hacia el directorio de su módulo, y dpkg dejaba entonces logger.conf.dpkg-new en
+	# cada actualización. Aquí se conserva el valor predeterminado; postinst lo coloca en /etc/asterisk cuando falta.
 	install -D -m 0644 $(TMP)/etc/asterisk/logger.conf $(TMP)/usr/share/tlania-asterisk/logger.conf
 	rm $(TMP)/etc/asterisk/logger.conf
-	# Spanish (the voice of Tania) is the default language of a new system (T15.7);
-	# tlania-change-language rewrites this line when another language is chosen
+	# El español (la voz de Tania) es el idioma predeterminado de un sistema nuevo;
+	# tlania-change-language reescribe esta línea cuando se elige otro idioma
 	sed -i 's/^;defaultlanguage = en /defaultlanguage = es /' $(TMP)/etc/asterisk/asterisk.conf
 	grep -q '^defaultlanguage = es ' $(TMP)/etc/asterisk/asterisk.conf
 	# make samples creates a demo mailbox 1234; tlaniaPBX manages voicemail
 	rm -rf $(TMP)/var/spool/asterisk/voicemail/default
-	# /var/run is /run: tmpfiles.d and the unit's RuntimeDirectory= create /run/asterisk
+	# /var/run es /run: tmpfiles.d y RuntimeDirectory= de la unidad crean /run/asterisk
 	rm -rf $(TMP)/var/run
 	install -d $(TMP)/var/cache/asterisk
 	# debug helper scripts: explicit interpreter
 	sed -i '1s|^#!/usr/bin/env python3\{0,1\}$$|#!/usr/bin/python3|' $(TMP)/var/lib/asterisk/scripts/*.py
 	find $(TMP) \( -name '*.a' -o -name '*.la' \) -delete
-	# AJAM demo pages of the HTTP server (they load jQuery from Google and an old
-	# prototype.js); not used by Tlania. The documentation XML in static-http stays.
+	# páginas de demostración AJAM del servidor HTTP (cargan jQuery desde Google y un
+	# prototype.js antiguo); Tlania no las usa. El XML de documentación en static-http permanece.
 	rm -f $(addprefix $(TMP)/var/lib/asterisk/static-http/,ajamdemo.html mantest.html astman.css astman.js prototype.js)
 
 override_dh_install:
 	dh_install
-	# ODBC and DAHDI modules to their packages
+	# módulos ODBC y DAHDI a sus paquetes
 	install -d debian/tlania-asterisk-odbc$(ASTMODDIR) debian/tlania-asterisk-dahdi$(ASTMODDIR)
 	for m in $(ODBC_MODULES); do \
 	    mv debian/tlania-asterisk$(ASTMODDIR)/$$m.so debian/tlania-asterisk-odbc$(ASTMODDIR)/; done
 	for m in $(DAHDI_MODULES); do \
 	    mv debian/tlania-asterisk$(ASTMODDIR)/$$m.so debian/tlania-asterisk-dahdi$(ASTMODDIR)/; done
-	# guard: no module left in the core package may need ODBC or DAHDI libraries
+	# protección: ningún módulo que quede en el paquete principal puede necesitar bibliotecas de ODBC ni de DAHDI
 	for f in debian/tlania-asterisk$(ASTMODDIR)/*.so; do \
 	    if readelf -d "$$f" | grep -E 'NEEDED.*(libodbc|libpri|libtonezone|libopenr2|libss7)'; then \
 	        echo "$$f needs ODBC/DAHDI libraries: add it to ODBC_MODULES/DAHDI_MODULES" >&2; exit 1; fi; \
 	done
-	# sounds and music on hold from the component tarballs; their licence files go to the docs
+	# sonidos y música en espera desde los tarballs de los componentes; sus archivos de licencia van a la documentación
 	p=debian/tlania-asterisk-sounds-core-en; \
 	install -d $$p/var/lib/asterisk/sounds/en $$p/usr/share/doc/tlania-asterisk-sounds-core-en; \
 	cp -a sounds-en/. $$p/var/lib/asterisk/sounds/en/; \
@@ -133,32 +133,32 @@ override_dh_install:
 	rm -f debian/tlania-asterisk-moh/var/lib/asterisk/moh/CHANGES-*
 	mv debian/tlania-asterisk-moh/var/lib/asterisk/moh/LICENSE-* \
 	   debian/tlania-asterisk-moh/var/lib/asterisk/moh/CREDITS-* debian/tlania-asterisk-moh/usr/share/doc/tlania-asterisk-moh/
-	# upstream ships the sound files 0644 already; normalise in case a tarball changes
+	# el origen ya instala los archivos de sonido con 0644; se normaliza por si cambia un tarball
 	find debian/tlania-asterisk-sounds-core-en debian/tlania-asterisk-moh \
 	    -type f -exec chmod 0644 {} + -o -type d -exec chmod 0755 {} +
-	# the DAHDI tools run the span_config.d hooks; upstream installs this one 0644
+	# las herramientas de DAHDI ejecutan los ganchos de span_config.d; el origen instala este con 0644
 	chmod 0755 debian/tlania-asterisk-dahdi/usr/share/dahdi/span_config.d/40-asterisk
 
 override_dh_installsystemd:
-	# D46: an upgrade never stops or restarts a running Asterisk (calls would drop);
-	# install enables and starts it, remove stops it
+	# una actualización nunca detiene ni reinicia un Asterisk en ejecución (se cortarían llamadas);
+	# la instalación lo habilita e inicia, la remoción lo detiene
 	dh_installsystemd --name=asterisk --no-stop-on-upgrade
 
 override_dh_installlogrotate:
 	dh_installlogrotate --name=asterisk
 
-# the upstream changelog of this release, by its real name: CHANGES.md is only a symlink to it
-# and, installed as a doc, left a dangling link (FX-60). Lands as changelog.gz in every package.
+# el changelog del origen de esta versión, con su nombre real: CHANGES.md es solo un enlace simbólico hacia él
+# y, instalado como documentación, dejaba un enlace roto. Queda como changelog.gz en cada paquete.
 override_dh_installchangelogs:
 	dh_installchangelogs ChangeLogs/ChangeLog-$(DEB_VERSION_UPSTREAM).md
 
-# keep the configuration samples as plain files, ready to copy (dh_compress -X only
-# matches file names, not directories)
+# conservar las muestras de configuración como archivos simples, listos para copiar (dh_compress -X solo
+# coincide con nombres de archivo, no con directorios)
 override_dh_compress:
 	dh_compress
 	find debian/tlania-asterisk$(DOCDIR)/samples -name '*.gz' -exec gunzip {} +
 
-# libasteriskpj/libasteriskssl are private to Asterisk; their shlibs entry pins the exact
-# version, which is what the module packages need anyway
+# libasteriskpj/libasteriskssl son privadas de Asterisk; su entrada de shlibs fija la versión
+# exacta, que es lo que los paquetes de módulos necesitan de todos modos
 override_dh_makeshlibs:
 	dh_makeshlibs -V'tlania-asterisk (= $(DEB_VERSION))'

@@ -1,34 +1,34 @@
 #!/bin/bash
-# Install, upgrade, remove and purge of the tlania-asterisk .deb packages on a booted
-# Debian 13 system (systemd as PID 1, root, apt able to reach a Debian mirror): T15.1.
+# Instalación, actualización, remoción y purga de los paquetes .deb de tlania-asterisk en un sistema
+# Debian 13 iniciado (systemd como PID 1, root, apt con acceso a un espejo de Debian).
 #
-#   TLANIA_DEB_DIR=<dir with the .deb files> tests/deb_lifecycle_test.sh
+#   TLANIA_DEB_DIR=<directorio con los archivos .deb> tests/deb_lifecycle_test.sh
 #
-# Destructive for the system it runs on (installs, then purges Asterisk): run it only in
-# a throwaway container or VM, e.g. one started from tlania/base:deb13. Asserts:
-# - apt-get install of the local .deb files resolves every dependency from Debian;
-# - the asterisk user (dynamic system id, member of www-data) and the ownership of the
-#   Asterisk directories exist before the unit starts; the unit is enabled and active;
-#   "core show version" is 24.x; the modules load; no library is missing;
-# - an upgrade (same version reinstalled with dpkg -i, the upgrade code path) neither
-#   stops nor restarts Asterisk and leaves /run/asterisk/restart-pending (D46), which
-#   the next restart removes;
-# - FX-74: after tlaniaPBX replaces /etc/asterisk/logger.conf with a symlink into its
-#   logfiles module (install_amp), an upgrade leaves no logger.conf.dpkg-new and keeps the
-#   symlink; logger.conf is no conffile. With TLANIA_OLD_DEB=<a tlania-asterisk .deb of
-#   24.0.0-9 or earlier> the upgrade also runs from that version, where it was a conffile:
-#   the stale .dpkg-new goes, the symlink stays and dpkg forgets the conffile; from that
-#   version, a shipped, an edited and a missing logger.conf, a failed unpack (a file
-#   conflict) that restores it exactly, and the downgrade back;
-# - the asterisk user writes /etc/asterisk and /run/asterisk: symlinks it plants at the names
-#   the maintainer scripts use (logger.conf.tlania-new, logger.conf.tlania-keep,
-#   restart-pending) never make root write, chown or chmod the file they point to;
-# - FX-85: a listed statoverride path the asterisk user replaced with a symlink (asterisk.conf
-#   with the override 24.0.0-4 left; /var/lib/asterisk/keys after a purge) is skipped with a
-#   warning: the root file or directory it points to keeps its owner and mode;
-# - remove stops the unit and keeps configuration and data; purge removes the two
-#   conffiles and logger.conf, the logrotate file, /var/cache/asterisk, /run/asterisk and
-#   the statoverrides, and keeps voicemail, recordings, astdb, logs and user configuration.
+# Destructiva para el sistema donde se ejecuta (instala y luego purga Asterisk): ejecútela solo en
+# un contenedor o una máquina virtual desechables, p. ej. uno iniciado desde tlania/base:deb13. Verifica:
+# - apt-get install de los archivos .deb locales resuelve cada dependencia desde Debian;
+# - el usuario asterisk (id de sistema dinámico, miembro de www-data) y la propiedad de los
+#   directorios de Asterisk existen antes de que inicie la unidad; la unidad está habilitada y activa;
+#   "core show version" es 24.x; los módulos cargan; no falta ninguna biblioteca;
+# - una actualización (la misma versión reinstalada con dpkg -i, la ruta de código de actualización) no
+#   detiene ni reinicia Asterisk y deja /run/asterisk/restart-pending, que
+#   el siguiente reinicio elimina;
+# - después de que tlaniaPBX reemplaza /etc/asterisk/logger.conf por un enlace simbólico hacia su
+#   módulo logfiles (install_amp), una actualización no deja logger.conf.dpkg-new y conserva el
+#   enlace simbólico; logger.conf no es un conffile. Con TLANIA_OLD_DEB=<un .deb de tlania-asterisk de
+#   24.0.0-9 o anterior> la actualización también se ejecuta desde esa versión, donde sí era un conffile:
+#   el .dpkg-new obsoleto desaparece, el enlace simbólico permanece y dpkg olvida el conffile; desde esa
+#   versión, un logger.conf incluido, uno editado y uno ausente, un desempaquetado fallido (un conflicto
+#   de archivos) que lo restaura exactamente, y la reversión a la versión anterior;
+# - el usuario asterisk escribe en /etc/asterisk y /run/asterisk: los enlaces simbólicos que planta con los nombres
+#   que usan los scripts de mantenedor (logger.conf.tlania-new, logger.conf.tlania-keep,
+#   restart-pending) nunca hacen que root escriba, ejecute chown o chmod sobre el archivo al que apuntan;
+# - una ruta de statoverride de la lista que el usuario asterisk reemplazó por un enlace simbólico (asterisk.conf
+#   con la excepción que dejó 24.0.0-4; /var/lib/asterisk/keys después de una purga) se omite con una
+#   advertencia: el archivo o directorio de root al que apunta conserva su propietario y su modo;
+# - remove detiene la unidad y conserva la configuración y los datos; purge elimina los dos
+#   conffiles y logger.conf, el archivo de logrotate, /var/cache/asterisk, /run/asterisk y
+#   los statoverrides, y conserva el correo de voz, las grabaciones, astdb, las bitácoras y la configuración del usuario.
 set -uo pipefail
 dir=${1:-${TLANIA_DEB_DIR:-}}
 [ -n "$dir" ] && [ -d "$dir" ] || { echo "FAIL: TLANIA_DEB_DIR is not set or not a directory"; exit 1; }
@@ -53,9 +53,9 @@ wait_booted() {
 }
 pid() { systemctl show -p MainPID --value asterisk.service; }
 
-# --- install -------------------------------------------------------------------------
+# --- instalación -------------------------------------------------------------------------
 apt-get update -qq >/dev/null 2>&1
-# shellcheck disable=SC2086 # word splitting of the file list is intended
+# shellcheck disable=SC2086 # la división en palabras de la lista de archivos es intencional
 if apt-get install -y -q $set_debs > /tmp/t151-install.log 2>&1; then
     ok "apt-get install of the local packages resolves its dependencies"
 else
@@ -90,12 +90,12 @@ loaded=$(asterisk -rx 'module show' 2>/dev/null | sed -n 's/^\([0-9]\+\) modules
 for m in chan_pjsip.so res_pjsip.so app_confbridge.so res_fax_spandsp.so res_odbc.so cdr_adaptive_odbc.so; do
     asterisk -rx "module show like $m" 2>/dev/null | grep -q "^$m " && ok "module $m loaded" || bad "module $m not loaded"
 done
-# Spanish is the default language (T15.7); the Spanish prompts and their formats are checked by
-# tlania-sounds-es-mx tests/deb_upgrade_test.sh (FX-29)
+# El español es el idioma predeterminado; los avisos en español y sus formatos los verifica
+# tests/deb_upgrade_test.sh de tlania-sounds-es-mx
 asterisk -rx 'core show settings' 2>/dev/null | grep -qE 'Default language:[[:space:]]+es$' \
     && ok "core show settings: default language es" || bad "default language: $(asterisk -rx 'core show settings' 2>/dev/null | grep -i 'default language')"
 [ "$(ps -o user= -p "$(pid)")" = asterisk ] && ok "asterisk runs as user asterisk" || bad "asterisk runs as $(ps -o user= -p "$(pid)")"
-# /etc/asterisk holds secrets: another local user can neither list it nor read a file in it
+# /etc/asterisk contiene secretos: otro usuario local no puede listarlo ni leer un archivo dentro de él
 for u in nobody www-data; do
     if runuser -u "$u" -- ls /etc/asterisk >/dev/null 2>&1 || runuser -u "$u" -- cat /etc/asterisk/asterisk.conf >/dev/null 2>&1; then
         bad "user $u reads /etc/asterisk"
@@ -104,7 +104,7 @@ for u in nobody www-data; do
     fi
 done
 
-# --- data a real system has: must survive remove and purge ---------------------------
+# --- datos que tiene un sistema real: deben sobrevivir a remove y purge ---------------------------
 seed="/var/spool/asterisk/voicemail/default/1000/INBOX/msg0000.txt
 /var/spool/asterisk/monitor/2026/11/21/rec-1000-2000.wav
 /var/lib/asterisk/sounds/custom/welcome.wav
@@ -116,11 +116,11 @@ asterisk -rx 'database put tlania t151 1' >/dev/null 2>&1
 [ -s /var/lib/asterisk/astdb.sqlite3 ] && ok "astdb.sqlite3 written by Asterisk" || bad "no astdb.sqlite3"
 asterisk -rx 'logger rotate' >/dev/null 2>&1
 
-# --- FX-74: logger.conf replaced by the tlaniaPBX symlink, then upgrades ----------------
+# --- logger.conf reemplazado por el enlace simbólico de tlaniaPBX, luego actualizaciones ----------------
 pbxlog=/var/www/html/admin/modules/logfiles/etc/logger.conf
 install -D -m 0644 /etc/asterisk/logger.conf "$pbxlog"
 echo '; tlaniaPBX logfiles module' >> "$pbxlog"
-pbx_symlink() { # what retrieve_conf does: the regular file to backup/, a symlink in its place
+pbx_symlink() { # lo que hace retrieve_conf: el archivo regular a backup/, un enlace simbólico en su lugar
     if [ ! -L /etc/asterisk/logger.conf ]; then
         install -d -o asterisk -g asterisk /etc/asterisk/backup
         mv /etc/asterisk/logger.conf "/etc/asterisk/backup/logger.conf.bk.$(date +%s)"
@@ -128,7 +128,7 @@ pbx_symlink() { # what retrieve_conf does: the regular file to backup/, a symlin
         chown -h asterisk:asterisk /etc/asterisk/logger.conf
     fi
 }
-logger_checks() { # label
+logger_checks() { # etiqueta
     [ ! -e /etc/asterisk/logger.conf.dpkg-new ] && ok "$1: no /etc/asterisk/logger.conf.dpkg-new" \
         || bad "$1: /etc/asterisk/logger.conf.dpkg-new left"
     [ -L /etc/asterisk/logger.conf ] && [ "$(readlink /etc/asterisk/logger.conf)" = "$pbxlog" ] \
@@ -140,7 +140,7 @@ logger_checks() { # label
 }
 canary=/etc/tlania-canary
 canary_set() { printf 'root only\n' > "$canary"; chown root:root "$canary"; chmod 0600 "$canary"; }
-canary_check() { # label: the root-only file a planted symlink points to is untouched
+canary_check() { # etiqueta: el archivo exclusivo de root al que apunta un enlace simbólico plantado permanece intacto
     [ "$(owner "$canary")" = "root:root 600" ] && [ "$(cat "$canary")" = "root only" ] \
         && ok "$1: $canary untouched" || bad "$1: $canary is now $(owner "$canary") '$(head -c 40 "$canary")'"
 }
@@ -150,8 +150,8 @@ noconf() {
         && bad "$1: logger.conf still a conffile of tlania-asterisk" || ok "$1: logger.conf is no conffile"
 }
 digest() { if [ -L "$1" ]; then echo "link $(readlink "$1")"; else echo "$(owner "$1") $(sha256sum < "$1")"; fi; }
-to_old() { # the downgrade: with --force-confold, dpkg keeps a logger.conf that differs from
-    # the conffile of that version and writes the latter as .dpkg-dist (the administrator's)
+to_old() { # la reversión: con --force-confold, dpkg conserva un logger.conf que difiere del
+    # conffile de esa versión y escribe este último como .dpkg-dist (el del administrador)
     dpkg -i --force-confdef --force-confold "$TLANIA_OLD_DEB" > /tmp/t151-old.log 2>&1 \
         && ok "$1: downgrade to $(basename "$TLANIA_OLD_DEB")" || bad "$1: dpkg -i $TLANIA_OLD_DEB: $(tail -3 /tmp/t151-old.log)"
     rm -f /etc/asterisk/logger.conf.dpkg-dist
@@ -161,7 +161,7 @@ to_new() {
         || bad "$1: dpkg -i $(basename "$main"): $(tail -3 /tmp/t151-new.log)"
 }
 if [ -n "${TLANIA_OLD_DEB:-}" ]; then
-    # (a) the shipped file, (b) an edited one: the upgrade keeps it byte for byte
+    # (a) el archivo incluido, (b) uno editado: la actualización lo conserva byte por byte
     rm -f /etc/asterisk/logger.conf; to_old "shipped"
     d=$(digest /etc/asterisk/logger.conf); to_new "upgrade from the earlier version, shipped logger.conf"
     [ "$(digest /etc/asterisk/logger.conf)" = "$d" ] && ok "shipped logger.conf kept as it was" \
@@ -172,15 +172,15 @@ if [ -n "${TLANIA_OLD_DEB:-}" ]; then
     [ "$(digest /etc/asterisk/logger.conf)" = "$d" ] && ok "edited logger.conf kept as it was" \
         || bad "edited logger.conf changed: $d -> $(digest /etc/asterisk/logger.conf)"
     noconf "edited"
-    # (d) missing: the shipped default, 0660 asterisk:asterisk
+    # (d) ausente: el valor predeterminado incluido, 0660 asterisk:asterisk
     to_old "missing"; rm -f /etc/asterisk/logger.conf; to_new "upgrade from the earlier version, no logger.conf"
     [ -f /etc/asterisk/logger.conf ] && [ ! -L /etc/asterisk/logger.conf ] \
         && cmp -s /etc/asterisk/logger.conf /usr/share/tlania-asterisk/logger.conf \
         && [ "$(owner /etc/asterisk/logger.conf)" = "asterisk:asterisk 660" ] \
         && ok "missing logger.conf: the shipped default, asterisk:asterisk 660" || bad "missing logger.conf: $(ls -l /etc/asterisk/logger.conf 2>&1)"
     noconf "missing"
-    # failed unpack: a package owning /usr/share/tlania-asterisk/logger.conf makes dpkg refuse
-    # the upgrade; postrm abort-upgrade puts the tlaniaPBX symlink back exactly
+    # desempaquetado fallido: un paquete que posee /usr/share/tlania-asterisk/logger.conf hace que dpkg rechace
+    # la actualización; postrm abort-upgrade devuelve exactamente el enlace simbólico de tlaniaPBX
     to_old "failed unpack"; pbx_symlink
     c=$(mktemp -d); mkdir -p "$c/DEBIAN" "$c/usr/share/tlania-asterisk"
     printf 'Package: tlania-fx74-conflict\nVersion: 1\nArchitecture: all\nMaintainer: test <test@invalid>\nDescription: owns the logger.conf path of tlania-asterisk\n' > "$c/DEBIAN/control"
@@ -196,9 +196,9 @@ if [ -n "${TLANIA_OLD_DEB:-}" ]; then
         && ok "failed unpack: the earlier version is still installed" || bad "failed unpack: $(dpkg-query -W -f='${Status} ${Version}' tlania-asterisk)"
     dpkg -P tlania-fx74-conflict >/dev/null 2>&1; rm -rf "$c" /tmp/t151-conflict.deb
     to_new "upgrade once the conflict is gone"; logger_checks "after the failed unpack"
-    # FX-74 verifier blocker: a .tlania-keep the asterisk user plants pointing at a root file
-    # neither stops the move-aside (logger.conf would stay an obsolete conffile, whose symlink
-    # dpkg follows at purge) nor gets restored as logger.conf
+    # caso límite: un .tlania-keep que el usuario asterisk planta apuntando a un archivo de root
+    # ni detiene el apartado (logger.conf quedaría como un conffile obsoleto, cuyo enlace simbólico
+    # dpkg sigue al purgar) ni se restaura como logger.conf
     to_old "planted .tlania-keep"; pbx_symlink; canary_set
     as_ast ln -s "$canary" /etc/asterisk/logger.conf.tlania-keep
     to_new "upgrade from the earlier version with a planted logger.conf.tlania-keep"
@@ -207,7 +207,7 @@ if [ -n "${TLANIA_OLD_DEB:-}" ]; then
     logger_checks "upgrade with a planted logger.conf.tlania-keep"
     to_old "upgrade from the conffile version"
     pbx_symlink
-    # the upgrades before FX-74 left this next to the symlink (the B6 seam)
+    # las actualizaciones anteriores dejaron esto junto al enlace simbólico
     cp "$pbxlog" /etc/asterisk/logger.conf.dpkg-new
     if dpkg -i "$main" > /tmp/t151-from-old.log 2>&1; then ok "upgrade from the earlier version"
     else bad "upgrade from $TLANIA_OLD_DEB: $(tail -5 /tmp/t151-from-old.log)"; fi
@@ -216,7 +216,7 @@ if [ -n "${TLANIA_OLD_DEB:-}" ]; then
 fi
 pbx_symlink
 
-# --- upgrade (D46) --------------------------------------------------------------------
+# --- actualización --------------------------------------------------------------------
 before=$(pid)
 if dpkg -i "$main" > /tmp/t151-upgrade.log 2>&1; then ok "dpkg -i over the installed version (upgrade path)"; else bad "upgrade: $(tail -5 /tmp/t151-upgrade.log)"; fi
 after=$(pid)
@@ -229,10 +229,10 @@ logger_checks "upgrade over the tlaniaPBX symlink"
 systemctl restart asterisk.service && wait_booted
 [ ! -e /run/asterisk/restart-pending ] && ok "a restart clears the flag" || bad "flag survived the restart"
 
-# --- FX-74 verifier blocker: symlinks the asterisk user plants -------------------------
-# /etc/asterisk is 0770 asterisk and /run/asterisk 0755 asterisk: with logger.conf gone, a
-# reinstall must not cp/chown/chmod through logger.conf.tlania-new, nor write the restart flag
-# through restart-pending, into the root-only file they point to
+# --- enlaces simbólicos que planta el usuario asterisk -------------------------
+# /etc/asterisk es 0770 asterisk y /run/asterisk 0755 asterisk: sin logger.conf, una
+# reinstalación no debe ejecutar cp/chown/chmod a través de logger.conf.tlania-new, ni escribir el indicador de reinicio
+# a través de restart-pending, sobre el archivo exclusivo de root al que apuntan
 canary_set
 as_ast rm -f /etc/asterisk/logger.conf
 as_ast ln -s "$canary" /etc/asterisk/logger.conf.tlania-new
@@ -249,9 +249,9 @@ canary_check "reinstall with planted symlinks"
 as_ast rm -f /etc/asterisk/logger.conf.tlania-new
 pbx_symlink
 
-# --- FX-85 F: the statoverride loop never chowns/chmods through a symlink ------------------
-# the override 24.0.0-4 left for asterisk.conf (664, replaced on upgrade), asterisk.conf
-# replaced by the asterisk user with a symlink to a root-only file
+# --- el ciclo de statoverride nunca ejecuta chown/chmod a través de un enlace simbólico ------------------
+# la excepción que dejó 24.0.0-4 para asterisk.conf (664, reemplazada al actualizar), asterisk.conf
+# reemplazado por el usuario asterisk con un enlace simbólico a un archivo exclusivo de root
 dpkg-statoverride --remove /etc/asterisk/asterisk.conf
 dpkg-statoverride --add asterisk asterisk 664 /etc/asterisk/asterisk.conf
 canary_set
@@ -269,7 +269,7 @@ if dpkg -i "$main" > /tmp/t151-fx85f2.log 2>&1; then ok "F: reinstall once aster
     && ok "F: then the earlier 664 override is replaced and asterisk.conf is asterisk:asterisk 660" \
     || bad "F: asterisk.conf $(owner /etc/asterisk/asterisk.conf), override $(dpkg-statoverride --list /etc/asterisk/asterisk.conf)"
 
-# --- remove ---------------------------------------------------------------------------
+# --- remoción ---------------------------------------------------------------------------
 if apt-get remove -y -q tlania-asterisk > /tmp/t151-remove.log 2>&1; then ok "apt-get remove"; else bad "remove: $(tail -5 /tmp/t151-remove.log)"; fi
 systemctl is-active --quiet asterisk.service && bad "asterisk still running after remove" || ok "asterisk stopped by remove"
 pgrep -x asterisk >/dev/null && bad "an asterisk process survived remove" || ok "no asterisk process left"
@@ -281,7 +281,7 @@ if dpkg -i "$main" > /tmp/t151-reinstall.log 2>&1; then ok "install again after 
 logger_checks "remove, then install"
 dpkg -r tlania-asterisk > /tmp/t151-remove2.log 2>&1 && ok "remove again" || bad "remove again: $(tail -3 /tmp/t151-remove2.log)"
 
-# --- purge ----------------------------------------------------------------------------
+# --- purga ----------------------------------------------------------------------------
 pkgs=$(dpkg -l 'tlania-asterisk*' 2>/dev/null | awk '/^(rc|ii)/{print $2}' | xargs)
 # shellcheck disable=SC2086
 if apt-get purge -y -q $pkgs > /tmp/t151-purge.log 2>&1; then ok "apt-get purge $pkgs"; else bad "purge: $(tail -5 /tmp/t151-purge.log)"; fi
@@ -302,9 +302,9 @@ dpkg -l 'tlania-asterisk*' 2>/dev/null | grep -qE '^(ii|rc)' && bad "package rec
 echo "files left after purge (documented: user data, logs, astdb, the asterisk user):"
 find /etc/asterisk /var/lib/asterisk /var/spool/asterisk /var/log/asterisk -mindepth 1 2>/dev/null | sed 's/^/  /'
 
-# --- FX-85 H: install after the purge, a listed directory replaced by a symlink ------------
-# the purge keeps /var/lib/asterisk (0775 asterisk): the asterisk user replaces keys with a
-# symlink to a root-only directory before the next install
+# --- instalación tras la purga, un directorio de la lista reemplazado por un enlace simbólico ------------
+# la purga conserva /var/lib/asterisk (0775 asterisk): el usuario asterisk reemplaza keys por un
+# enlace simbólico a un directorio exclusivo de root antes de la siguiente instalación
 cdir=/etc/tlania-cdir
 rm -rf "$cdir"; mkdir -m 0700 "$cdir"
 as_ast rm -rf /var/lib/asterisk/keys

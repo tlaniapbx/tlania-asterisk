@@ -1,16 +1,16 @@
 #!/bin/bash
-# Module list of the tlania-asterisk .deb packages against the reference server.
+# Lista de módulos de los paquetes .deb de tlania-asterisk frente al servidor de referencia.
 #
-# tests/expected-modules.txt        modules the reference VM loads (`module show`,
-#                                   docs/baseline/vm-2026-11/asterisk.txt of tlania-distro)
-# tests/expected-extra-modules.txt  modules the same build installs but the VM does not
-#                                   load, one per line with the reason after "#"; lines
-#                                   whose reason starts with "dahdi:" are the modules of
-#                                   the optional tlania-asterisk-dahdi package (D33)
-# The .so files under /usr/lib/asterisk/modules in tlania-asterisk + tlania-asterisk-odbc
-# (+ tlania-asterisk-dahdi when it was built) must be exactly the union.
-# Usage: TLANIA_DEB_DIR=<dir with the .deb files> tests/module_list_test.sh
-#        (or the directory as first argument). Fails, never skips, without packages.
+# tests/expected-modules.txt        módulos que carga la máquina virtual de referencia (`module show`,
+#                                   docs/baseline/vm-2026-11/asterisk.txt de tlania-distro)
+# tests/expected-extra-modules.txt  módulos que la misma construcción instala pero que la máquina virtual no
+#                                   carga, uno por línea con el motivo después de "#"; las líneas
+#                                   cuyo motivo comienza con "dahdi:" son los módulos del
+#                                   paquete opcional tlania-asterisk-dahdi
+# Los archivos .so bajo /usr/lib/asterisk/modules en tlania-asterisk + tlania-asterisk-odbc
+# (+ tlania-asterisk-dahdi cuando se construyó) deben ser exactamente la unión.
+# Uso: TLANIA_DEB_DIR=<directorio con los archivos .deb> tests/module_list_test.sh
+#        (o el directorio como primer argumento). Falla, nunca omite, si no hay paquetes.
 set -uo pipefail
 here=$(cd "$(dirname "$0")" && pwd)
 dir=${1:-${TLANIA_DEB_DIR:-}}

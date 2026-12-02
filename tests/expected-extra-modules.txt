@@ -1,10 +1,10 @@
-# Modules built by the reference recipe (install-el10/02-asterisk.md) that the VM does not
-# load (first RPM build 2026-11-21: 316 loaded + 2 = 318 shipped; Debian 13 build: 316 + the
-# 7 below = 323 shipped, 4 of them in tlania-asterisk-dahdi). Every line needs a reason.
-res_phoneprov.so                  # noload in tlaniaPBX framework/amp_conf/astetc/modules.conf:91 (phones are provisioned by endpointconfig2)
-res_pjsip_phoneprov_provider.so   # noload in tlaniaPBX framework/amp_conf/astetc/modules.conf:92 (needs res_phoneprov)
-res_config_ldap.so                # built on Debian: libldap-dev comes in with libcurl4-openssl-dev; declines to load without res_ldap.conf
-app_flash.so                      # dahdi: tlania-asterisk-dahdi (D33, optional), needs DAHDI headers (dahdi-source)
-chan_dahdi.so                     # dahdi: tlania-asterisk-dahdi (D33, optional)
-codec_dahdi.so                    # dahdi: tlania-asterisk-dahdi (D33, optional)
-res_timing_dahdi.so               # dahdi: tlania-asterisk-dahdi (D33, optional)
+# Módulos construidos por la receta de referencia (install-el10/02-asterisk.md) que la máquina virtual no
+# carga (primera construcción RPM 2026-11-21: 316 cargados + 2 = 318 incluidos; construcción Debian 13: 316 + los
+# 7 de abajo = 323 incluidos, 4 de ellos en tlania-asterisk-dahdi). Cada línea necesita un motivo.
+res_phoneprov.so                  # noload en framework/amp_conf/astetc/modules.conf:91 de tlaniaPBX (los teléfonos los aprovisiona endpointconfig2)
+res_pjsip_phoneprov_provider.so   # noload en framework/amp_conf/astetc/modules.conf:92 de tlaniaPBX (necesita res_phoneprov)
+res_config_ldap.so                # construido en Debian: libldap-dev llega con libcurl4-openssl-dev; se niega a cargar sin res_ldap.conf
+app_flash.so                      # dahdi: tlania-asterisk-dahdi (opcional), necesita los encabezados de DAHDI (dahdi-source)
+chan_dahdi.so                     # dahdi: tlania-asterisk-dahdi (opcional)
+codec_dahdi.so                    # dahdi: tlania-asterisk-dahdi (opcional)
+res_timing_dahdi.so               # dahdi: tlania-asterisk-dahdi (opcional)

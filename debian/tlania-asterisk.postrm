@@ -1,12 +1,12 @@
 #!/bin/sh
-# postrm of tlania-asterisk (T15.1, R4): remove and upgrade keep everything; purge drops
-# only what this package created (statoverrides, the cache, logger.conf,
-# /var/lib/tlania-asterisk; dpkg removes the conffiles and the tmpfiles.d snippet below removes
-# /run/asterisk). Spool, recordings, voicemail, astdb, logs and configuration written by other
-# tools stay, and so does the asterisk user.
+# postrm de tlania-asterisk: remove y upgrade conservan todo; purge elimina
+# solo lo que creó este paquete (statoverrides, la caché, logger.conf,
+# /var/lib/tlania-asterisk; dpkg elimina los conffiles y el fragmento tmpfiles.d de abajo elimina
+# /run/asterisk). El spool, las grabaciones, el correo de voz, astdb, las bitácoras y la configuración escrita por otras
+# herramientas permanecen, así como el usuario asterisk.
 set -e
 
-# Same list as postinst (tests/deb_metadata_test.sh compares them).
+# La misma lista que en postinst (tests/deb_metadata_test.sh las compara).
 statoverride_paths() {
     cat <<'LIST'
 /etc/asterisk
@@ -36,16 +36,16 @@ LIST
 case "$1" in
     purge)
         statoverride_paths | while read -r path; do
-            # only the overrides this package added (owner asterisk)
+            # solo las excepciones que agregó este paquete (propietario asterisk)
             if dpkg-statoverride --list "$path" 2>/dev/null | grep -q '^asterisk asterisk '; then
                 dpkg-statoverride --remove "$path"
             fi
         done
         rm -rf "${DPKG_ROOT:-}/var/cache/asterisk"
-        # FX-74: logger.conf is created by postinst (no conffile any more): it goes with the
-        # purge as the conffiles do (a symlink: only the link; unlink never follows it),
-        # together with what preinst may have set aside in its root-only directory and the
-        # override that 24.0.0-9 and earlier set for it
+        # logger.conf lo crea postinst (ya no es un conffile): se va con la
+        # purga como los conffiles (un enlace simbólico: solo el enlace; unlink nunca lo sigue),
+        # junto con lo que preinst haya apartado en su directorio exclusivo de root y la
+        # excepción que 24.0.0-9 y anteriores establecieron para él
         logger=${DPKG_ROOT:-}/etc/asterisk/logger.conf
         rm -f "$logger" "$logger.dpkg-new"
         rm -rf "${DPKG_ROOT:-}/var/lib/tlania-asterisk"
@@ -55,7 +55,7 @@ case "$1" in
         fi
         ;;
     abort-install|abort-upgrade)
-        # FX-74: the unpack failed: the logger.conf preinst set aside in its root-only
+        # el desempaquetado falló: el logger.conf que preinst apartó en su directorio exclusivo de root
         # directory comes back (rename: a symlink stays a symlink)
         logger=${DPKG_ROOT:-}/etc/asterisk/logger.conf
         keep=${DPKG_ROOT:-}/var/lib/tlania-asterisk/logger.conf.keep

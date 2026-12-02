@@ -1,7 +1,7 @@
 #!/bin/sh
-# deb13 CI hook: tlania-asterisk is a 3.0 (quilt) package (D41). Download and verify the
-# upstream tarballs (sources/tlania-asterisk.sha256), write the orig tarballs and the
-# unpacked tree under $1, and print the tree to build in.
+# Gancho de CI deb13: tlania-asterisk es un paquete 3.0 (quilt). Descarga y verifica los
+# tarballs del origen (sources/tlania-asterisk.sha256), escribe los tarballs orig y el
+# árbol desempaquetado en $1 e imprime el árbol donde se debe construir.
 set -eu
 out=$1
 sources/get-orig.sh "$out" >&2
