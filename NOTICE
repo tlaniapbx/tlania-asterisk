@@ -1,5 +1,5 @@
 tlania-asterisk
-Copyright (C) 2026 Evert Daniel Romero Garrido (empaquetado para la distribución Tlania)
+Copyright (C) 2026 Evert Daniel Romero Garrido (packaging for the Tlania distribution)
 
 Este repositorio contiene el empaquetado de Debian de Asterisk para Tlania (Debian 13), una
 distribución de PBX derivada de Issabel (Copyright (C) Issabel Foundation and contributors), que
