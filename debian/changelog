@@ -1,3 +1,10 @@
+tlania-asterisk (24.0.0-12) trixie; urgency=medium
+
+  * Rebuild for Tlania 0.1.0 alpha.4: license metadata, comment and documentation
+    updates made on main since alpha.3. No functional change is intended.
+
+ -- Evert Daniel Romero Garrido <tlaniapbx@gmail.com>  Wed, 02 Dec 2026 22:36:12 -0600
+
 tlania-asterisk (24.0.0-11) trixie; urgency=medium
 
   * postinst no longer chowns or chmods through a symlink the asterisk user
