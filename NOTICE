@@ -16,8 +16,8 @@ con SHA-256 y se conserva como los tarballs originales (orig) del paquete fuente
 La estructura y las ideas de los scripts provienen del empaquetado de Asterisk de Fedora
 (https://src.fedoraproject.org/), metadatos de empaquetado con licencia MIT.
 
-Tlania is distributed with packages of Debian 13. Tlania is not Debian and is not
-endorsed by the Debian project.
+Tlania se distribuye con paquetes de Debian 13. Tlania no es Debian ni está respaldada por el
+proyecto Debian.
 
 Agradecimientos
 - Issabel Foundation and contributors (Issabel), PaloSanto Solutions S.A. (Elastix), FreePBX
