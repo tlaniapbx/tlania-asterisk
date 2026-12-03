@@ -168,14 +168,14 @@ u=$(grep -n '^[[:space:]]*systemd-sysusers ' "$ctl/postinst" | head -1 | cut -d:
 s=$(grep -n 'dpkg-statoverride --add' "$ctl/postinst" | head -1 | cut -d: -f1)
 [ -n "$u" ] && [ -n "$s" ] && [ "$u" -lt "$s" ] && ok "user created before ownership is set" || bad "user/ownership order (sysusers line ${u:-none}, statoverride line ${s:-none})"
 grep -qE '(restart|try-restart|reload-or-restart)( |.*)asterisk\.service' "$ctl/postinst" \
-    && bad "postinst restarts asterisk (D46)" || ok "postinst never restarts asterisk (D46)"
+    && bad "postinst restarts asterisk" || ok "postinst never restarts asterisk"
 if grep -q 'deb-systemd-invoke stop' "$ctl/prerm"; then
     grep -q '"$1" = remove' <<<"$(grep -B3 'deb-systemd-invoke stop' "$ctl/prerm")" \
-        && ok "prerm stops asterisk only on remove (D46)" || bad "prerm stops asterisk on upgrade (D46)"
+        && ok "prerm stops asterisk only on remove" || bad "prerm stops asterisk on upgrade"
 else
     bad "prerm never stops asterisk"
 fi
-grep -q 'restart-pending' "$ctl/postinst" && ok "postinst leaves the restart-pending flag (D46)" || bad "no restart-pending flag"
+grep -q 'restart-pending' "$ctl/postinst" && ok "postinst leaves the restart-pending flag" || bad "no restart-pending flag"
 grep -q 'deb-systemd-invoke start' "$ctl/postinst" && ok "postinst starts asterisk on install" || bad "postinst never starts asterisk"
 # lista de statoverride: postinst agrega y postrm (purge) elimina las mismas rutas; todas incluidas
 in_post=$(sed -n 's|^0[0-7][0-7][0-7] \(/.*\)$|\1|p' "$ctl/postinst" | sort)
