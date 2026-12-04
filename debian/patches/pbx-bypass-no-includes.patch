@@ -1,0 +1,32 @@
+Description: Do not follow includes in a bypass dialplan search
+ pbx_find_extension() with a bypass context (used by the dialplan merge on
+ reload to re-match a hint that disappeared, and by ast_findlabel_extension2()
+ for priority labels) always searches that same context, but it still
+ recursed into the context's includes. Each recursive call searched the
+ bypass context again under the include's name, which the "already been
+ checked" test never catches, until the 512-entry stack was full. Removing a
+ hint from a context with two includes logged "Maximum PBX stack (512)
+ exceeded. Too many includes?" 513 times on that reload. Results do not
+ change: the recursion could only find the same extensions again, and the
+ merge keeps a match only when it was found in the context itself.
+Author: Evert Daniel Romero Garrido <tlaniapbx@gmail.com>
+Forwarded: no
+Last-Update: 2026-12-04
+
+--- a/main/pbx.c
++++ b/main/pbx.c
+@@ -2388,8 +2388,12 @@
+ 	 * would have to cast away the constness of the 'name' pointer and I do
+ 	 * not want to do that. */
+ 	q->incstack[q->stacklen++] = tmp->data;	/* Setup the stack */
+-	/* Now try any includes we have in this context */
+-	for (idx = 0; idx < ast_context_includes_count(tmp); idx++) {
++	/* Now try any includes we have in this context.  With bypass every recursive
++	 * call searches the bypass context again under the include's name, which the
++	 * "already been checked" test above never catches: it only fills the stack
++	 * (and logs "Maximum PBX stack exceeded" for each remaining include).  Bypass
++	 * means we only look there, so do not follow includes. */
++	for (idx = 0; !bypass && idx < ast_context_includes_count(tmp); idx++) {
+ 		const struct ast_include *i = ast_context_includes_get(tmp, idx);
+ 
+ 		if (include_valid(i)) {

@@ -1,3 +1,14 @@
+tlania-asterisk (24.0.0-13) trixie; urgency=medium
+
+  * pbx-bypass-no-includes.patch: a dialplan search restricted to one context
+    (bypass) no longer follows that context's includes, which only searched
+    the same context again until the 512-entry stack was full. Removing a hint
+    from a context with two includes logged "Maximum PBX stack (512) exceeded.
+    Too many includes?" 513 times on that reload. tests/
+    pbx_hint_merge_test.sh reproduces it on the installed Asterisk.
+
+ -- Evert Daniel Romero Garrido <tlaniapbx@gmail.com>  Fri, 04 Dec 2026 16:42:32 -0600
+
 tlania-asterisk (24.0.0-12) trixie; urgency=medium
 
   * Rebuild for Tlania 0.1.0 alpha.4: license metadata, comment and documentation
