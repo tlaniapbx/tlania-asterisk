@@ -16,7 +16,7 @@ archivos originales, nunca para código de origen externo (*upstream*).
 |---|---|---|---|---|
 | Empaquetado de Debian (`debian/*`), CI, pruebas, manifiestos de fuentes, documentos | este repositorio | 2026 Evert Daniel Romero Garrido | GPL-2.0-only (`REUSE.toml`, `debian/copyright`) | Original de Tlania |
 | `debian/patches/reproducible-build-h.patch` | este repositorio | Sangoma Technologies Corporation y otros (archivo parchado de Asterisk); 2026 Evert Daniel Romero Garrido (parche) | GPL-2.0-only | Modificación de Tlania a `build_tools/make_build_h` de Asterisk |
-| `docs/images/*.webp` | este repositorio | Evert Daniel Romero Garrido (titular declarado) | no determinada (`LicenseRef-Tlania-Unresolved`) | NOASSERTION |
+| `docs/images/*.png` | este repositorio | Evert Daniel Romero Garrido (titular declarado) | no determinada (`LicenseRef-Tlania-Unresolved`) | NOASSERTION |
 
 ## Original y trabajo de Tlania
 

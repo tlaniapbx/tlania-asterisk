@@ -1,5 +1,8 @@
 <p align="center">
-  <img src="docs/images/tlania-logo.webp" alt="Logotipo oficial de Tlania: Tania junto al emblema de la T, la pirámide y la serpiente emplumada" width="360">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/images/logo-horizontal-fondo-oscuro-640.png">
+    <img src="docs/images/logo-horizontal-640.png" alt="Logotipo de Tlania PBX: emblema de la T con greca y el nombre TLANIA PBX" width="420">
+  </picture>
 </p>
 
 <h1 align="center">Asterisk de Tlania</h1>
@@ -16,7 +19,7 @@
 > bienvenidos.
 
 <p align="center">
-  <img src="docs/images/cenefa-greca-escalonada-01.webp" alt="" width="820">
+  <img src="docs/images/greca_escalonada_piramide.png" alt="" width="820">
 </p>
 
 ## ¿Qué es?
@@ -70,6 +73,18 @@ sistema y más), el motor de telefonía, las voces de Tania y la distribución c
 instalador y su manual ([tlania-distro](https://github.com/tlaniapbx/tlania-distro)).
 
 **Para desarrolladores:** la guía para contribuir está en [CONTRIBUTING.md](CONTRIBUTING.md).
+
+## Sobre este repositorio
+
+No contiene el código fuente de Asterisk: `sources/` guarda el script que descarga la fuente
+original (`get-orig.sh`) y su suma de verificación (`tlania-asterisk.sha256`). El resto es el
+empaquetado Debian (`debian/`), la documentación (`docs/`) y las pruebas (`tests/`). Produce
+los paquetes `tlania-asterisk`, `tlania-asterisk-dev`, `tlania-asterisk-odbc`,
+`tlania-asterisk-dahdi`, `tlania-asterisk-sounds-core-en` y `tlania-asterisk-moh`. Las pruebas
+sobre los `.deb` se ejecutan con `TLANIA_DEB_DIR=<carpeta> bash tests/<prueba>_test.sh`
+(`unit_test.sh` no los necesita), y la CI completa corre `.github/ci/deb13.sh` en un contenedor
+`debian:13`. Los problemas se reportan en los
+[Issues](https://github.com/tlaniapbx/tlania-asterisk/issues) del repositorio.
 
 ## Licencia
 
