@@ -110,7 +110,7 @@ etc=$(grep '^/etc/asterisk/' "$(paths tlania-asterisk)" | sort | xargs)
     && ok "/etc/asterisk holds only the startup configs asterisk.conf and modules.conf" || bad "/etc/asterisk content: $etc"
 [ "$(sort "$tmp/tlania-asterisk.ctl/conffiles" 2>/dev/null | xargs)" = \
   "/etc/asterisk/asterisk.conf /etc/asterisk/modules.conf /etc/logrotate.d/asterisk" ] \
-    && ok "conffiles = asterisk.conf, modules.conf + logrotate (logger.conf is none, FX-74)" || bad "conffiles: $(xargs < "$tmp/tlania-asterisk.ctl/conffiles")"
+    && ok "conffiles = asterisk.conf, modules.conf + logrotate (logger.conf is none)" || bad "conffiles: $(xargs < "$tmp/tlania-asterisk.ctl/conffiles")"
 grep -qxF /var/spool/asterisk/voicemail/default && bad "ships the demo mailbox" "$(paths tlania-asterisk)" || ok "no demo mailbox"
 # los propietarios en el archivo son root (Rules-Requires-Root: no); la propiedad de asterisk proviene de postinst
 grep -qv '^root/root' "$tmp/tlania-asterisk.list" && bad "non-root owner recorded in the archive" || ok "archive owners all root/root (R7)"
